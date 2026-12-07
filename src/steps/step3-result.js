@@ -11,8 +11,10 @@ import { $ } from '@/support/dom.js';
 import { downloadBlob } from '@/support/download.js';
 import { alertMsg, setStep } from './wizard.js';
 
-const cv = $('cv'), ctx = cv.getContext('2d');
-const enh = $('enh'), enhc = enh.getContext('2d');
+const cv = $('cv'),
+    ctx = cv.getContext('2d');
+const enh = $('enh'),
+    enhc = enh.getContext('2d');
 const ecu = new Image();
 
 /** State langkah 3. */
@@ -37,7 +39,9 @@ export function openResult(raw) {
 // ---------------------------------------------------------------------
 function applyEnhance() {
     if (!st.raw) return;
-    const b = +$('sB').value, c = +$('sC').value, s = +$('sS').value;
+    const b = +$('sB').value,
+        c = +$('sC').value,
+        s = +$('sS').value;
     $('vB').textContent = b > 0 ? '+' + b : b;
     $('vC').textContent = c + '%';
     $('vS').textContent = s + '%';
@@ -92,7 +96,9 @@ async function runOCR() {
         markAuto('cAuth', auth);
         const miss = [!code && 'Kode atas', !pn && 'Part Number', !auth && 'Authorization'].filter(Boolean);
         setOcr(
-            miss.length ? `Sebagian terbaca. Isi manual: ${miss.join(', ')}.` : 'Teks terbaca. Cocokkan kolom kuning dengan nameplate asli.',
+            miss.length
+                ? `Sebagian terbaca. Isi manual: ${miss.join(', ')}.`
+                : 'Teks terbaca. Cocokkan kolom kuning dengan nameplate asli.',
             !miss.length,
         );
     } catch (e) {
@@ -107,7 +113,8 @@ async function runOCR() {
 // Form, preview & download
 // ---------------------------------------------------------------------
 function formData() {
-    const pn = $('cPN').value.trim().toUpperCase(), k = pn.lastIndexOf('-');
+    const pn = $('cPN').value.trim().toUpperCase(),
+        k = pn.lastIndexOf('-');
     return {
         code: $('cCode').value.trim().toUpperCase(),
         auth: $('cAuth').value.trim().toUpperCase(),
@@ -153,7 +160,8 @@ export function initResultStep() {
     $('cBoxes').onchange = render;
 
     $('btnDl').onclick = () => {
-        const d = formData(), err = validate(d);
+        const d = formData(),
+            err = validate(d);
         if (err) return alertMsg(err);
         render();
         cv.toBlob((b) => downloadBlob(b, fileName(d), alertMsg), 'image/png');

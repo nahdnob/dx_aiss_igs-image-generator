@@ -6,7 +6,8 @@ import { warp } from '@/services/image/warp.js';
 import { $ } from '@/support/dom.js';
 import { setStep } from './wizard.js';
 
-const ed = $('ed'), edc = ed.getContext('2d');
+const ed = $('ed'),
+    edc = ed.getContext('2d');
 
 /** State editor: foto sumber + 4 titik (kiri-atas, kanan-atas, kanan-bawah, kiri-bawah). */
 const editor = { src: null, pts: null, initPts: null };
@@ -24,9 +25,17 @@ export function showCropStep() {
 }
 
 function defaultPts(c) {
-    const w = c.width * 0.8, h = Math.min(w / PLATE_RATIO, c.height * 0.8), ww = h * PLATE_RATIO;
-    const x = (c.width - ww) / 2, y = (c.height - h) / 2;
-    return [[x, y], [x + ww, y], [x + ww, y + h], [x, y + h]];
+    const w = c.width * 0.8,
+        h = Math.min(w / PLATE_RATIO, c.height * 0.8),
+        ww = h * PLATE_RATIO;
+    const x = (c.width - ww) / 2,
+        y = (c.height - h) / 2;
+    return [
+        [x, y],
+        [x + ww, y],
+        [x + ww, y + h],
+        [x, y + h],
+    ];
 }
 
 /** Muat foto baru ke editor. pts opsional (dari kotak pemandu kamera). */
@@ -38,7 +47,8 @@ function loadSource(c, pts) {
 
 function drawEditor() {
     if (!editor.src) return;
-    const s = editor.src, pts = editor.pts;
+    const s = editor.src,
+        pts = editor.pts;
     ed.width = s.width;
     ed.height = s.height;
     edc.drawImage(s, 0, 0);
@@ -48,7 +58,9 @@ function drawEditor() {
     edc.beginPath();
     edc.rect(0, 0, s.width, s.height);
     edc.moveTo(...pts[0]);
-    pts.slice(1).reverse().forEach((p) => edc.lineTo(...p));
+    pts.slice(1)
+        .reverse()
+        .forEach((p) => edc.lineTo(...p));
     edc.closePath();
     edc.fill('evenodd');
     // 2. garis tepi + titik bernomor
@@ -76,7 +88,8 @@ function drawEditor() {
 
 /** Putar foto sumber 90° searah jarum jam (titik di-reset). */
 function rotateSource() {
-    const s = editor.src, c = document.createElement('canvas');
+    const s = editor.src,
+        c = document.createElement('canvas');
     c.width = s.height;
     c.height = s.width;
     const x = c.getContext('2d');
@@ -99,7 +112,8 @@ export function initCropStep(onDone) {
     };
     ed.addEventListener('pointerdown', (e) => {
         if (!editor.src) return;
-        const p = pos(e), k = ed.width / ed.getBoundingClientRect().width;
+        const p = pos(e),
+            k = ed.width / ed.getBoundingClientRect().width;
         const dist = editor.pts.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1]));
         const best = dist.indexOf(Math.min(...dist));
         if (dist[best] > 40 * k) editor.pts[best] = p; // tap di luar titik: pindahkan titik terdekat ke situ
@@ -126,7 +140,8 @@ export function initCropStep(onDone) {
 
     // "Lanjut": luruskan foto sesuai 4 titik, lalu serahkan ke langkah 3
     $('btnWarp').onclick = async () => {
-        const b = $('btnWarp'), label = b.textContent;
+        const b = $('btnWarp'),
+            label = b.textContent;
         b.disabled = true;
         b.textContent = 'Memproses…';
         await new Promise((r) => setTimeout(r, 30)); // beri waktu UI update sebelum proses berat

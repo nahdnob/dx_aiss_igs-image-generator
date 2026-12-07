@@ -9,7 +9,8 @@ export const lum = (d, i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
 
 /** Blur kotak separable (horizontal lalu vertikal). src = Float32Array w×h. */
 export function boxBlur(src, w, h, r) {
-    const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
+    const tmp = new Float32Array(src.length),
+        out = new Float32Array(src.length);
     for (let y = 0; y < h; y++) {
         let acc = 0;
         const row = y * w;
@@ -34,14 +35,19 @@ export function boxBlur(src, w, h, r) {
 export function otsu(hist, tot) {
     let sum = 0;
     for (let i = 0; i < 256; i++) sum += i * hist[i];
-    let sB = 0, wB = 0, best = 0, th = 128;
+    let sB = 0,
+        wB = 0,
+        best = 0,
+        th = 128;
     for (let t = 0; t < 256; t++) {
         wB += hist[t];
         if (!wB) continue;
         const wF = tot - wB;
         if (!wF) break;
         sB += t * hist[t];
-        const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) ** 2;
+        const mB = sB / wB,
+            mF = (sum - sB) / wF,
+            v = wB * wF * (mB - mF) ** 2;
         if (v > best) {
             best = v;
             th = t;
@@ -58,30 +64,46 @@ export function otsu(hist, tot) {
  * @param {number} sharp   persen (0 = mati)
  */
 export function enhance(raw, bright, contrast, sharp) {
-    const pw = raw.width, ph = raw.height, n = pw * ph, d = raw.data, hist = new Uint32Array(256);
+    const pw = raw.width,
+        ph = raw.height,
+        n = pw * ph,
+        d = raw.data,
+        hist = new Uint32Array(256);
     // 1. auto levels: buang 0.5% piksel tergelap & terterang
     for (let i = 0; i < n; i++) hist[lum(d, i * 4) | 0]++;
-    let lo = 0, hi = 255, acc = 0;
+    let lo = 0,
+        hi = 255,
+        acc = 0;
     for (let i = 0; i < 256; i++) {
         acc += hist[i];
-        if (acc > n * 0.005) { lo = i; break; }
+        if (acc > n * 0.005) {
+            lo = i;
+            break;
+        }
     }
     acc = 0;
     for (let i = 255; i >= 0; i--) {
         acc += hist[i];
-        if (acc > n * 0.005) { hi = i; break; }
+        if (acc > n * 0.005) {
+            hi = i;
+            break;
+        }
     }
     const span = Math.max(30, hi - lo);
     // 2. blur per channel untuk unsharp mask
-    const blur = sharp > 0
-        ? [0, 1, 2].map((c) => {
-              const ch = new Float32Array(n);
-              for (let i = 0; i < n; i++) ch[i] = d[i * 4 + c];
-              return boxBlur(boxBlur(ch, pw, ph, 2), pw, ph, 1);
-          })
-        : null;
+    const blur =
+        sharp > 0
+            ? [0, 1, 2].map((c) => {
+                  const ch = new Float32Array(n);
+                  for (let i = 0; i < n; i++) ch[i] = d[i * 4 + c];
+                  return boxBlur(boxBlur(ch, pw, ph, 2), pw, ph, 1);
+              })
+            : null;
     // 3. gabungkan semua
-    const out = new ImageData(pw, ph), od = out.data, cf = contrast / 100, amt = sharp / 100;
+    const out = new ImageData(pw, ph),
+        od = out.data,
+        cf = contrast / 100,
+        amt = sharp / 100;
     for (let i = 0; i < n; i++) {
         for (let c = 0; c < 3; c++) {
             let v = d[i * 4 + c];

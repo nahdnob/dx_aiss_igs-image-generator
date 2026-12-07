@@ -5,7 +5,11 @@
 
 let DL = null;
 try {
-    if (window.claude && window.claude.use) window.claude.use('downloads').then((d) => (DL = d)).catch(() => {});
+    if (window.claude && window.claude.use)
+        window.claude
+            .use('downloads')
+            .then((d) => (DL = d))
+            .catch(() => {});
 } catch {}
 
 /**

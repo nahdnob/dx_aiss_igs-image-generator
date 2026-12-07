@@ -5,15 +5,25 @@
 
 /** Huruf yang sering salah baca → angka (dipakai di posisi yang pasti angka). */
 export const toDig = (s) =>
-    s.replace(/[OQDU]/g, '0').replace(/[IL|!]/g, '1').replace(/Z/g, '2').replace(/S/g, '5')
-     .replace(/B/g, '8').replace(/G/g, '6').replace(/T/g, '7').replace(/A/g, '4');
+    s
+        .replace(/[OQDU]/g, '0')
+        .replace(/[IL|!]/g, '1')
+        .replace(/Z/g, '2')
+        .replace(/S/g, '5')
+        .replace(/B/g, '8')
+        .replace(/G/g, '6')
+        .replace(/T/g, '7')
+        .replace(/A/g, '4');
 
 /** Angka yang sering salah baca → huruf (dipakai di posisi yang pasti huruf). */
-export const toLet = (s) =>
-    s.replace(/0/g, 'O').replace(/1/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B').replace(/2/g, 'Z');
+export const toLet = (s) => s.replace(/0/g, 'O').replace(/1/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B').replace(/2/g, 'Z');
 
 /** Huruf besar, macam-macam strip jadi "-", buang karakter lain. */
-export const clean = (t) => t.toUpperCase().replace(/[—–_~=]/g, '-').replace(/[^A-Z0-9\-\n ]/g, '');
+export const clean = (t) =>
+    t
+        .toUpperCase()
+        .replace(/[—–_~=]/g, '-')
+        .replace(/[^A-Z0-9\-\n ]/g, '');
 
 /** Part Number: 2 huruf + 6 angka + "-" + 4 angka, mis. JK039100-1800 */
 export function parsePN(t) {

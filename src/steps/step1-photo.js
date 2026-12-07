@@ -57,14 +57,23 @@ export function initPhotoStep(onPhoto) {
 
     $('btnSnap').onclick = () => {
         // 1. ambil frame video
-        const v = $('vid'), c = document.createElement('canvas');
+        const v = $('vid'),
+            c = document.createElement('canvas');
         c.width = v.videoWidth;
         c.height = v.videoHeight;
         c.getContext('2d').drawImage(v, 0, 0);
         // 2. titik awal = kotak pemandu di layar (margin 12%, rasio nameplate, tengah vertikal)
-        const gw = c.width * 0.76, gh = gw / PLATE_RATIO, gx = c.width * 0.12, gy = (c.height - gh) / 2;
+        const gw = c.width * 0.76,
+            gh = gw / PLATE_RATIO,
+            gx = c.width * 0.12,
+            gy = (c.height - gh) / 2;
         stopLive();
-        onPhoto(c, [[gx, gy], [gx + gw, gy], [gx + gw, gy + gh], [gx, gy + gh]]);
+        onPhoto(c, [
+            [gx, gy],
+            [gx + gw, gy],
+            [gx + gw, gy + gh],
+            [gx, gy + gh],
+        ]);
     };
 
     $('fPhoto').onchange = (e) => {
