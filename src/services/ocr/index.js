@@ -97,7 +97,7 @@ async function readAuth(w, src, raw, roi, keepRed) {
 }
 
 /**
- * Baca kode atas, Part Number, dan Authorization dari foto plat.
+ * Baca Customer P/No. (code), Part Number, dan Authorization dari foto plat.
  * @param {HTMLCanvasElement} src foto plat (sudah diluruskan & diperjelas)
  * @param {object|null} layout hasil plateLayout()
  * @param {(msg: string) => void} onStatus
@@ -109,11 +109,11 @@ export async function readPlate(src, layout, onStatus) {
     await w.setParameters({ tessedit_char_whitelist: OCR.whitelist, tessedit_pageseg_mode: '7' });
     // plat dicetak merah → merah = tulisan (jangan dibuang seperti tanda spidol)
     const keepRed = isRedPlate(src.getContext('2d').getImageData(0, 0, src.width, src.height).data);
-    // 1. kode atas (teks putih di pita hitam → invert)
-    onStatus('Membaca kode atas…');
+    // 1. Customer P/No. di pita atas (teks putih di pita hitam/merah → invert)
+    onStatus('Membaca Customer P/No.…');
     const c1 = region(src, ...R.code, { invert: true, keepRed });
     const r1 = (await w.recognize(c1)).data.text;
-    raw.push('[Kode] ' + r1.trim());
+    raw.push('[Cust P/No] ' + r1.trim());
     // 2. part number
     onStatus('Membaca Part Number…');
     const c2 = region(src, ...R.pn, { keepRed });
@@ -146,6 +146,6 @@ export async function readPlate(src, layout, onStatus) {
     }
     await w.setParameters({ tessedit_pageseg_mode: '7' });
     // kanal greyscale yang dipakai (luma = normal; R/G/B = greyscale adaptif aktif)
-    raw.unshift(`[Kanal] kode=${c1.dataset.channel}, P/No=${c2.dataset.channel}` + (keepRed ? ' · plat merah' : ''));
+    raw.unshift(`[Kanal] Cust=${c1.dataset.channel}, P/No=${c2.dataset.channel}` + (keepRed ? ' · plat merah' : ''));
     return { code, pn, auth, raw };
 }

@@ -72,6 +72,7 @@ Berhenti: tekan **Ctrl + C** di terminal.
 | Kotak merah bila baris teks tidak terdeteksi | `TEMPLATE.defaultBoxes` |
 | Warna bingkai, latar biru, kotak oranye, merah | `COL` |
 | Area foto yang dibaca OCR | `OCR.roi` di **`src/config/app.js`** |
+| Area foto untuk membaca warna plat | `COLOR` di **`src/config/app.js`** |
 
 Contoh mengubah teks poin cek:
 
@@ -106,7 +107,9 @@ Teks yang panjang otomatis dipecah menjadi 2 baris.
 
 | Yang ingin diubah | File |
 |---|---|
-| Format Part Number, kode atas, Authorization | `src/services/ocr/parse.js` (setelah itu jalankan `npm test`) |
+| Nama warna & batas tiap warna (Merah, Biru, …) | `src/services/image/plate-color.js` → fungsi `colorName()` |
+| Daftar pilihan warna di kolom form | `index.html` → `<datalist id="colorList">` |
+| Format Part Number, Customer P/No., Authorization | `src/services/ocr/parse.js` (setelah itu jalankan `npm test`) |
 | Gambar PNG: letak panah, simbol R, tulisan Part Number/Authorization | `src/services/output/nameplate-image.js` → fungsi `draw()` |
 | Kolom wajib sebelum download | `src/steps/step3-result.js` → fungsi `validate()` |
 | Pengaturan kamera | `src/steps/step1-photo.js` (ukuran foto maksimal: `MAX_SOURCE_PX` di `src/config/app.js`) |
@@ -207,19 +210,20 @@ nameplate-app/
 │  │
 │  ├─ config/                                                              ≈ config/
 │  │  ├─ template.js           ← PALING SERING DIEDIT: teks, posisi, warna gambar PNG
-│  │  └─ app.js                ukuran foto, kamera, area & file OCR
+│  │  └─ app.js                ukuran foto, kamera, area OCR & area baca warna
 │  │
 │  ├─ steps/                   mengatur tampilan tiap langkah              ≈ Controllers
 │  │  ├─ wizard.js             penunjuk langkah 1-2-3, tombol kembali, pesan error
 │  │  ├─ step1-photo.js        langkah 1: kamera / pilih file
 │  │  ├─ step2-crop.js         langkah 2: tarik 4 titik sudut, lalu luruskan
-│  │  └─ step3-result.js       langkah 3: slider, OCR → kolom, validasi, download
+│  │  └─ step3-result.js       langkah 3: slider, OCR & warna → kolom, validasi, download
 │  │
 │  ├─ services/                logika murni, tidak mengubah tampilan      ≈ app/Services
 │  │  ├─ image/
 │  │  │  ├─ warp.js            meluruskan foto
 │  │  │  ├─ imaging.js         perjelas gambar + fungsi bantu piksel
-│  │  │  └─ plate-layout.js    deteksi posisi baris P/No. & auth
+│  │  │  ├─ plate-layout.js    deteksi posisi baris P/No. & auth
+│  │  │  └─ plate-color.js     membaca warna plat (kolom Warna)
 │  │  ├─ ocr/
 │  │  │  ├─ index.js           menjalankan OCR (Tesseract)
 │  │  │  ├─ segment.js         memotong gambar per karakter untuk OCR

@@ -30,7 +30,7 @@ export function plateLayout(photo) {
         return s;
     };
 
-    // 2. batas bawah pita hitam (kode atas): baris yang >55% gelap di 60% atas
+    // 2. batas bawah pita hitam (Customer P/No.): baris yang >55% gelap di 60% atas
     const bx0 = Math.round(w * 0.02),
         bx1 = Math.round(w * 0.8);
     let top = 0;

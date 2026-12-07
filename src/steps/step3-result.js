@@ -4,6 +4,7 @@
 import ecuUrl from '@/assets/images/ecu.webp';
 import { PH, PW } from '@/config/app.js';
 import { enhance } from '@/services/image/imaging.js';
+import { plateColor } from '@/services/image/plate-color.js';
 import { plateLayout } from '@/services/image/plate-layout.js';
 import { readPlate } from '@/services/ocr/index.js';
 import { draw, fileName } from '@/services/output/nameplate-image.js';
@@ -87,14 +88,19 @@ function markAuto(id, val) {
 async function runOCR() {
     if (st.busy || !st.photo) return;
     st.busy = true;
+    // warna dibaca dulu (cepat, tanpa OCR), jadi tetap terisi meski OCR gagal
+    const col = plateColor(st.photo);
+    markAuto('cColor', col.name);
+    const colInfo = `[Warna] plat=${col.name} rgb(${col.band}), tulisan=${col.inkName} rgb(${col.ink})`;
+    $('ocrRaw').textContent = colInfo;
     setOcr('Menyiapkan pembaca teks…');
     try {
         const { code, pn, auth, raw } = await readPlate(st.photo, st.layout, setOcr);
-        $('ocrRaw').textContent = raw.join('\n');
+        $('ocrRaw').textContent = [colInfo, ...raw].join('\n');
         markAuto('cCode', code);
         markAuto('cPN', pn);
         markAuto('cAuth', auth);
-        const miss = [!code && 'Kode atas', !pn && 'Part Number', !auth && 'Authorization'].filter(Boolean);
+        const miss = [!code && 'Customer P/No.', !pn && 'Part Number', !auth && 'Authorization'].filter(Boolean);
         setOcr(
             miss.length
                 ? `Sebagian terbaca. Isi manual: ${miss.join(', ')}.`
@@ -116,8 +122,9 @@ function formData() {
     const pn = $('cPN').value.trim().toUpperCase(),
         k = pn.lastIndexOf('-');
     return {
-        code: $('cCode').value.trim().toUpperCase(),
+        code: $('cCode').value.trim().toUpperCase(), // Customer P/No.
         auth: $('cAuth').value.trim().toUpperCase(),
+        color: $('cColor').value.trim(), // warna plat: tidak wajib, tidak digambar di PNG
         prefix: k > 0 ? pn.slice(0, k) : pn,
         suffix: k > 0 ? pn.slice(k + 1) : '',
         photo: st.photo,
@@ -138,7 +145,7 @@ function render() {
 /** Cek kolom wajib sebelum download. Mengembalikan pesan error, atau '' bila lengkap. */
 function validate(d) {
     const miss = [];
-    if (!d.code) miss.push('Kode atas');
+    if (!d.code) miss.push('Customer P/No.');
     if (!d.prefix || !d.suffix) miss.push('Part Number (format XX000000-0000)');
     if (!d.auth) miss.push('Authorization No.');
     return miss.length ? 'Lengkapi dulu: ' + miss.join(', ') : '';
@@ -150,7 +157,7 @@ function validate(d) {
 export function initResultStep() {
     ['sB', 'sC', 'sS'].forEach((id) => $(id).addEventListener('input', queueEnhance));
 
-    ['cCode', 'cPN', 'cAuth'].forEach((id) =>
+    ['cCode', 'cPN', 'cAuth', 'cColor'].forEach((id) =>
         $(id).addEventListener('input', () => {
             $(id).classList.remove('auto');
             render();

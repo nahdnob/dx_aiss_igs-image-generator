@@ -121,9 +121,9 @@
                 <!-- Langkah 3: cek hasil baca & download -->
                 <div id="step3" class="hidden">
                     <div class="text-center mb-5"><h3 class="mb-1 text-[17px] font-semibold">Cek data &amp; download</h3></div>
-                    <div class="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
+                    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-4">
                         <div>
-                            <label class="lbl mt-0">Kode atas <span class="text-err">*</span></label
+                            <label class="lbl mt-0">Customer P/No. <span class="text-err">*</span></label
                             ><input class="field" id="cCode" />
                         </div>
                         <div>
@@ -133,6 +133,23 @@
                         <div>
                             <label class="lbl mt-0">Authorization No. <span class="text-err">*</span></label
                             ><input class="field" id="cAuth" />
+                        </div>
+                        <div>
+                            <label class="lbl mt-0">Warna</label
+                            ><input class="field" id="cColor" list="colorList" placeholder="mis. Merah" />
+                            <datalist id="colorList">
+                                <option value="Hitam"></option>
+                                <option value="Merah"></option>
+                                <option value="Biru"></option>
+                                <option value="Hijau"></option>
+                                <option value="Kuning"></option>
+                                <option value="Oranye"></option>
+                                <option value="Coklat"></option>
+                                <option value="Ungu"></option>
+                                <option value="Merah muda"></option>
+                                <option value="Abu-abu"></option>
+                                <option value="Putih"></option>
+                            </datalist>
                         </div>
                     </div>
                     <div class="mt-4 px-3 py-2.5 text-[13px] text-acc-ink bg-acc2 border-l-3 border-acc rounded" id="ocrStat">

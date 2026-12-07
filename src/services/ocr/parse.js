@@ -44,7 +44,7 @@ export function parsePN(t) {
     return '';
 }
 
-/** Kode atas, mis. BYW-H594A-10 */
+/** Customer P/No. (pita atas plat), mis. BYW-H594A-10 */
 export function parseCode(t) {
     for (const line of clean(t).split('\n')) {
         const s = line.replace(/\s+/g, '');
