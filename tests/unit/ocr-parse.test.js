@@ -58,12 +58,21 @@ describe('parseCode', () => {
     });
 });
 
-describe('parseAuth', () => {
-    it('ambil kata yang mengandung huruf, abaikan 12V/DENSO', () => {
-        expect(parseAuth('DENSO 12V AB12CD')).toBe('AB12CD');
+describe('parseAuth (format 4 huruf + 2 angka)', () => {
+    it('format normal, abaikan 12V/DENSO', () => {
+        expect(parseAuth('DENSO 12V TBDY06')).toBe('TBDY06');
     });
-    it('pilih yang panjangnya paling dekat 6', () => {
-        expect(parseAuth('ABCD AB12CD ABCDEFGH')).toBe('AB12CD');
+    it('kasus plat merah: O→0 dan G→6 di posisi angka', () => {
+        expect(parseAuth('TBDYOG')).toBe('TBDY06');
+    });
+    it('angka di posisi huruf dikoreksi: 8→B', () => {
+        expect(parseAuth('T8DY06')).toBe('TBDY06');
+    });
+    it('pilih kata yang cocok format meski ada kata lain', () => {
+        expect(parseAuth('ABCD TBDY06 ABCDEFGH')).toBe('TBDY06');
+    });
+    it('tidak ada yang cocok format → kata paling dekat 6 karakter (untuk dicek manual)', () => {
+        expect(parseAuth('TBDY0 XYZ')).toBe('TBDY0');
     });
     it('kata tanpa huruf diabaikan', () => {
         expect(parseAuth('123456')).toBe('');
@@ -75,11 +84,16 @@ describe('voteAuth', () => {
         const pos = [{ A: 2, 4: 1 }, { B: 1 }, { 1: 3 }, { 2: 1 }];
         expect(voteAuth([], pos)).toBe('AB12');
     });
-    it('cadangan: voting string utuh, panjang 6 diberi bonus', () => {
-        expect(voteAuth(['ABCDE', 'AB12CD', 'ABCDE', 'AB12CD'], null)).toBe('AB12CD');
+    it('6 posisi: suara O dan 0 digabung, posisi 5-6 jadi angka (kasus TBDYO6)', () => {
+        // baca per baris memberi "O" (bobot lebih besar), baca per karakter memberi "0"
+        const pos = [{ T: 3 }, { B: 3 }, { D: 2, O: 1 }, { Y: 3 }, { O: 3.6, 0: 2.4 }, { 6: 3, G: 3.6 }];
+        expect(voteAuth([], pos)).toBe('TBDY06');
+    });
+    it('cadangan: voting string utuh, kandidat yang cocok format diberi bonus', () => {
+        expect(voteAuth(['TBDY0', 'TBDYOG', 'TBDY0', 'TBDY06'], null)).toBe('TBDY06');
     });
     it('posisi kosong → pakai voting string', () => {
-        expect(voteAuth(['XY12Z9'], [{ X: 1 }, {}])).toBe('XY12Z9');
+        expect(voteAuth(['TBDYO6'], [{ T: 1 }, {}])).toBe('TBDY06');
     });
     it('tidak ada kandidat', () => {
         expect(voteAuth([], null)).toBe('');
