@@ -2,8 +2,20 @@
 // OLAH CITRA DASAR: blur, ambang Otsu, perjelas gambar
 // =====================================================================
 
-/** Tanda merah (spidol/stiker) diabaikan saat membaca teks. */
+/** Piksel merah. Di plat bertulisan hitam, merah = tanda spidol/stiker → diabaikan saat membaca teks. */
 export const isRed = (d, i) => d[i] > d[i + 1] + 60 && d[i] > d[i + 2] + 60;
+
+/**
+ * Plat yang DICETAK merah (pita merah + tulisan merah) bila piksel merah ≥ 15% luas plat.
+ * Di plat seperti ini merah = tulisan, jadi tidak boleh dibuang.
+ * Coretan spidol di plat hitam biasanya jauh di bawah 15%.
+ */
+const RED_PLATE_MIN = 0.15;
+export function isRedPlate(d) {
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (isRed(d, i)) n++;
+    return n / (d.length / 4) >= RED_PLATE_MIN;
+}
 /** Kecerahan piksel (luma). */
 export const lum = (d, i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
 
@@ -112,13 +124,14 @@ export function splitScore(hist, tot) {
 
 /**
  * Pilih kanal greyscale terbaik untuk area persegi di data piksel RGBA.
- * Piksel merah (tanda spidol, lihat isRed) tidak ikut dihitung.
+ * Piksel merah (tanda spidol, lihat isRed) tidak ikut dihitung, kecuali keepRed (plat dicetak merah).
  * @param {Uint8ClampedArray} d data piksel RGBA
  * @param {number} w lebar gambar
- * @param {number[]} rect [x0, y0, x1, y1] area yang dinilai (default: seluruh gambar)
+ * @param {number[]} [rect] [x0, y0, x1, y1] area yang dinilai (default: seluruh gambar)
+ * @param {boolean} [keepRed] true = piksel merah ikut dinilai (plat dicetak merah)
  * @returns {{ name: string, get: (d, i) => number }} salah satu dari CHANNELS
  */
-export function pickChannel(d, w, rect) {
+export function pickChannel(d, w, rect, keepRed = false) {
     const h = d.length / 4 / w,
         [x0, y0, x1, y1] = rect || [0, 0, w, h];
     const hists = CHANNELS.map(() => new Uint32Array(256));
@@ -126,7 +139,7 @@ export function pickChannel(d, w, rect) {
     for (let y = y0; y < y1; y++)
         for (let x = x0; x < x1; x++) {
             const i = (y * w + x) * 4;
-            if (isRed(d, i)) continue;
+            if (!keepRed && isRed(d, i)) continue;
             for (let k = 0; k < CHANNELS.length; k++) hists[k][CHANNELS[k].get(d, i) | 0]++;
             tot++;
         }

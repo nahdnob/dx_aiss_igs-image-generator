@@ -1,6 +1,6 @@
 // Tes greyscale adaptif. Jalankan: npm test
 import { describe, expect, it } from 'vitest';
-import { lum, pickChannel } from '@/services/image/imaging.js';
+import { isRedPlate, lum, pickChannel } from '@/services/image/imaging.js';
 
 /**
  * Gambar sintetis 40×20: latar `bg`, "tulisan" `ink` di 30% piksel, plus noise ±noise.
@@ -50,5 +50,30 @@ describe('pickChannel (greyscale adaptif)', () => {
         expect(pickChannel(d, w).name).toBe('B'); // seluruh gambar: ada tulisan
         // kolom 3-9 berisi latar saja (noise besar) → tidak ada tulisan untuk dipisah
         expect(pickChannel(d, w, [3, 0, 10, 20]).name).toBe('luma');
+    });
+});
+
+describe('isRedPlate (plat dicetak merah vs coretan spidol)', () => {
+    /** n piksel, `red` di antaranya merah, sisanya putih. */
+    const pixels = (n, red) => {
+        const d = new Uint8ClampedArray(n * 4);
+        for (let j = 0; j < n; j++) d.set(j < red ? [220, 35, 30, 255] : [235, 235, 235, 255], j * 4);
+        return d;
+    };
+    it('pita merah + tulisan merah (±45% merah) → plat merah', () => {
+        expect(isRedPlate(pixels(1000, 450))).toBe(true);
+    });
+    it('plat hitam dengan coretan spidol merah (5%) → bukan plat merah', () => {
+        expect(isRedPlate(pixels(1000, 50))).toBe(false);
+    });
+});
+
+describe('pickChannel dengan keepRed', () => {
+    it('tulisan merah di latar putih: tanpa keepRed merah dibuang → tidak ada yang dipisah; dengan keepRed → kanal G/B', () => {
+        const w = 40,
+            d = new Uint8ClampedArray(w * 20 * 4);
+        for (let j = 0; j < w * 20; j++) d.set(j % 10 < 3 ? [220, 35, 30, 255] : [235, 235, 235, 255], j * 4);
+        expect(pickChannel(d, w).name).toBe('luma');
+        expect(['G', 'B']).toContain(pickChannel(d, w, null, true).name);
     });
 });

@@ -4,6 +4,7 @@
 // jadi tampilan diatur oleh steps/step3-result.js.
 // =====================================================================
 import { OCR } from '@/config/app.js';
+import { isRedPlate } from '@/services/image/imaging.js';
 import { clean, parseAuth, parseCode, parsePN, voteAuth } from './parse.js';
 import { authBoxes, authRoi, inkMask, maskCanvas, region } from './segment.js';
 
@@ -38,7 +39,7 @@ async function getWorker(onStatus) {
 }
 
 /** Authorization number: campuran huruf & angka → baca per baris + per karakter, lalu voting. */
-async function readAuth(w, src, raw, roi) {
+async function readAuth(w, src, raw, roi, keepRed) {
     const lines = [];
     // 1. baca per baris dari crop biasa (beberapa varian)
     await w.setParameters({ tessedit_pageseg_mode: '7' });
@@ -47,13 +48,13 @@ async function readAuth(w, src, raw, roi) {
         [3, false],
         [2, true],
     ]) {
-        const t = (await w.recognize(region(src, ...roi, false, sc, bin))).data.text;
+        const t = (await w.recognize(region(src, ...roi, { scale: sc, binar: bin, keepRed }))).data.text;
         raw.push('[Auth] ' + t.trim());
         const v = parseAuth(t);
         if (v) lines.push(v);
     }
     // 2. crop rapat hasil segmentasi, baca per baris lagi
-    const mk = inkMask(src, roi, 1.5),
+    const mk = inkMask(src, roi, 1.5, keepRed),
         boxes = authBoxes(mk);
     raw.push('[Auth] segmen: ' + (boxes ? boxes.length : 0) + ', kanal: ' + mk.channel);
     let pos = null;
@@ -106,21 +107,23 @@ export async function readPlate(src, layout, onStatus) {
         raw = [],
         R = OCR.roi;
     await w.setParameters({ tessedit_char_whitelist: OCR.whitelist, tessedit_pageseg_mode: '7' });
+    // plat dicetak merah → merah = tulisan (jangan dibuang seperti tanda spidol)
+    const keepRed = isRedPlate(src.getContext('2d').getImageData(0, 0, src.width, src.height).data);
     // 1. kode atas (teks putih di pita hitam → invert)
     onStatus('Membaca kode atas…');
-    const c1 = region(src, ...R.code, true);
+    const c1 = region(src, ...R.code, { invert: true, keepRed });
     const r1 = (await w.recognize(c1)).data.text;
     raw.push('[Kode] ' + r1.trim());
     // 2. part number
     onStatus('Membaca Part Number…');
-    const c2 = region(src, ...R.pn, false);
+    const c2 = region(src, ...R.pn, { keepRed });
     const r2 = (await w.recognize(c2)).data.text;
     raw.push('[P/No] ' + r2.trim());
     // 3. authorization number
     onStatus('Membaca Authorization No.…');
     let auth = '';
     try {
-        auth = await readAuth(w, src, raw, authRoi(layout, R.auth, src.width, src.height));
+        auth = await readAuth(w, src, raw, authRoi(layout, R.auth, src.width, src.height), keepRed);
     } catch (e) {
         console.log('Auth OCR error', e);
     }
@@ -129,8 +132,8 @@ export async function readPlate(src, layout, onStatus) {
     // 4. cadangan: baca seluruh plat dalam mode blok
     if (!code || !pn || !auth) {
         await w.setParameters({ tessedit_pageseg_mode: '6' });
-        const a = (await w.recognize(region(src, 0, 0.4, 1, 1, false, 1.5))).data.text;
-        const b = (await w.recognize(region(src, 0, 0, 1, 0.45, true, 1.5))).data.text;
+        const a = (await w.recognize(region(src, 0, 0.4, 1, 1, { scale: 1.5, keepRed }))).data.text;
+        const b = (await w.recognize(region(src, 0, 0, 1, 0.45, { invert: true, scale: 1.5, keepRed }))).data.text;
         raw.push('[Plate] ' + a.trim(), '[Band] ' + b.trim());
         code = code || parseCode(b) || parseCode(a);
         pn = pn || parsePN(a);
@@ -143,6 +146,6 @@ export async function readPlate(src, layout, onStatus) {
     }
     await w.setParameters({ tessedit_pageseg_mode: '7' });
     // kanal greyscale yang dipakai (luma = normal; R/G/B = greyscale adaptif aktif)
-    raw.unshift(`[Kanal] kode=${c1.dataset.channel}, P/No=${c2.dataset.channel}`);
+    raw.unshift(`[Kanal] kode=${c1.dataset.channel}, P/No=${c2.dataset.channel}` + (keepRed ? ' · plat merah' : ''));
     return { code, pn, auth, raw };
 }

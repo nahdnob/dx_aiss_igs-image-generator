@@ -4,8 +4,14 @@
 // =====================================================================
 import { boxBlur, isRed, otsu, pickChannel } from '@/services/image/imaging.js';
 
-/** Crop area (relatif plat 0..1) → greyscale adaptif (kanal terbaik), opsional invert & Otsu, diperbesar, diberi margin putih. */
-export function region(src, rx0, ry0, rx1, ry1, invert, scale = 2, binar = false) {
+/**
+ * Crop area (relatif plat 0..1) → greyscale adaptif (kanal terbaik), diperbesar, diberi margin putih.
+ * @param {{invert?: boolean, scale?: number, binar?: boolean, keepRed?: boolean}} [o]
+ *   invert = balik warna (tulisan terang di pita gelap) · binar = hitam-putih Otsu ·
+ *   keepRed = plat dicetak merah: di area biasa merah = tulisan. Di area invert (pita atas)
+ *   merah = LATAR di belakang tulisan putih, jadi tetap dibuang seperti biasa.
+ */
+export function region(src, rx0, ry0, rx1, ry1, { invert = false, scale = 2, binar = false, keepRed = false } = {}) {
     const PW = src.width,
         PH = src.height;
     const sx = rx0 * PW,
@@ -20,12 +26,13 @@ export function region(src, rx0, ry0, rx1, ry1, invert, scale = 2, binar = false
     x.fillRect(0, 0, c.width, c.height);
     x.drawImage(src, sx, sy, sw, sh, 20, 20, sw * scale, sh * scale);
     const im = x.getImageData(0, 0, c.width, c.height),
-        d = im.data;
+        d = im.data,
+        redInk = keepRed && !invert;
     // kanal dinilai dari isi crop saja, tanpa margin 20px
-    const ch = pickChannel(d, c.width, [20, 20, c.width - 20, c.height - 20]);
+    const ch = pickChannel(d, c.width, [20, 20, c.width - 20, c.height - 20], redInk);
     c.dataset.channel = ch.name;
     for (let i = 0; i < d.length; i += 4) {
-        let l = isRed(d, i) ? (invert ? 0 : 255) : ch.get(d, i);
+        let l = !redInk && isRed(d, i) ? (invert ? 0 : 255) : ch.get(d, i);
         if (invert) l = 255 - l;
         d[i] = d[i + 1] = d[i + 2] = l;
     }
@@ -48,8 +55,8 @@ export function authRoi(layout, fallback, PW, PH) {
     return [Math.max(0, a.u0 - mx), Math.max(0, a.v0 - bh * 0.35), Math.min(1, a.u1 + mx), Math.min(1, a.v1 + bh * 0.35)];
 }
 
-/** Crop + ratakan cahaya + Otsu → mask tinta (1 = tinta). */
-export function inkMask(src, roi, scale) {
+/** Crop + ratakan cahaya + Otsu → mask tinta (1 = tinta). keepRed: lihat region(). */
+export function inkMask(src, roi, scale, keepRed = false) {
     const PW = src.width,
         PH = src.height;
     // 1. crop + greyscale adaptif
@@ -68,8 +75,8 @@ export function inkMask(src, roi, scale) {
     x.drawImage(src, sx, sy, sw, sh, 0, 0, w, h);
     const d = x.getImageData(0, 0, w, h).data,
         g = new Float32Array(w * h),
-        ch = pickChannel(d, w);
-    for (let j = 0; j < g.length; j++) g[j] = isRed(d, j * 4) ? 255 : ch.get(d, j * 4);
+        ch = pickChannel(d, w, null, keepRed);
+    for (let j = 0; j < g.length; j++) g[j] = !keepRed && isRed(d, j * 4) ? 255 : ch.get(d, j * 4);
     // 2. ratakan cahaya: kurangi background lokal (radius besar supaya stroke tidak ikut hilang)
     const r = Math.max(8, h >> 1),
         bg = boxBlur(boxBlur(g, w, h, r), w, h, r);

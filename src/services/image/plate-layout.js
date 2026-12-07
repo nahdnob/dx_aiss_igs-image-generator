@@ -2,7 +2,7 @@
 // DETEKSI POSISI BARIS P/No. & AUTHORIZATION PADA FOTO PLAT
 // Dipakai untuk kotak merah di gambar output & area baca OCR.
 // =====================================================================
-import { isRed, lum, otsu } from './imaging.js';
+import { isRed, isRedPlate, lum, otsu } from './imaging.js';
 
 /**
  * @param {HTMLCanvasElement} photo foto plat yang sudah diluruskan
@@ -16,8 +16,9 @@ export function plateLayout(photo) {
     const hist = new Uint32Array(256),
         g = new Uint8Array(w * h),
         m = new Uint8Array(w * h);
+    const keepRed = isRedPlate(d); // plat dicetak merah: pita & tulisan merah ikut dihitung sebagai tinta
     for (let j = 0; j < g.length; j++) {
-        const l = isRed(d, j * 4) ? 255 : Math.round(lum(d, j * 4));
+        const l = !keepRed && isRed(d, j * 4) ? 255 : Math.round(lum(d, j * 4));
         g[j] = l;
         hist[l]++;
     }
