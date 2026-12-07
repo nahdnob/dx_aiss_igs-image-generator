@@ -1,9 +1,9 @@
 // =====================================================================
 // OCR: Tesseract.js dimuat saat pertama kali dibutuhkan
 // readPlate() mengembalikan { code, pn, auth, raw } — tidak menyentuh DOM form,
-// jadi tampilan diatur oleh main.js.
+// jadi tampilan diatur oleh steps/step3-result.js.
 // =====================================================================
-import { OCR } from '../config.js';
+import { OCR } from '@/config/app.js';
 import { clean, parseAuth, parseCode, parsePN, voteAuth } from './parse.js';
 import { authBoxes, authRoi, inkMask, maskCanvas, region } from './segment.js';
 

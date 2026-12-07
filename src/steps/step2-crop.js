@@ -1,13 +1,27 @@
 // =====================================================================
-// LANGKAH 2: ATUR 4 SUDUT NAMEPLATE (tarik titik di kanvas)
+// LANGKAH 2: ATUR 4 SUDUT NAMEPLATE (tarik titik di kanvas), lalu luruskan
 // =====================================================================
-import { PLATE_RATIO } from './config.js';
-import { $ } from './dom.js';
+import { PH, PLATE_RATIO, PW } from '@/config/app.js';
+import { warp } from '@/services/image/warp.js';
+import { $ } from '@/support/dom.js';
+import { setStep } from './wizard.js';
 
 const ed = $('ed'), edc = ed.getContext('2d');
 
 /** State editor: foto sumber + 4 titik (kiri-atas, kanan-atas, kanan-bawah, kiri-bawah). */
-export const editor = { src: null, pts: null, initPts: null };
+const editor = { src: null, pts: null, initPts: null };
+
+/** Buka langkah 2 dengan foto baru. pts opsional (dari kotak pemandu kamera). */
+export function openCrop(src, pts) {
+    loadSource(src, pts);
+    showCropStep();
+}
+
+/** Kembali ke langkah 2 tanpa mengganti foto. */
+export function showCropStep() {
+    setStep(2);
+    drawEditor();
+}
 
 function defaultPts(c) {
     const w = c.width * 0.8, h = Math.min(w / PLATE_RATIO, c.height * 0.8), ww = h * PLATE_RATIO;
@@ -16,13 +30,13 @@ function defaultPts(c) {
 }
 
 /** Muat foto baru ke editor. pts opsional (dari kotak pemandu kamera). */
-export function loadSource(c, pts) {
+function loadSource(c, pts) {
     editor.src = c;
     editor.pts = pts || defaultPts(c);
     editor.initPts = editor.pts.map((p) => p.slice());
 }
 
-export function drawEditor() {
+function drawEditor() {
     if (!editor.src) return;
     const s = editor.src, pts = editor.pts;
     ed.width = s.width;
@@ -61,7 +75,7 @@ export function drawEditor() {
 }
 
 /** Putar foto sumber 90° searah jarum jam (titik di-reset). */
-export function rotateSource() {
+function rotateSource() {
     const s = editor.src, c = document.createElement('canvas');
     c.width = s.height;
     c.height = s.width;
@@ -73,7 +87,11 @@ export function rotateSource() {
     drawEditor();
 }
 
-export function initEditor() {
+/**
+ * Pasang event langkah 2.
+ * @param {(raw: ImageData) => void} onDone dipanggil dengan foto plat yang sudah diluruskan
+ */
+export function initCropStep(onDone) {
     let drag = -1;
     const pos = (e) => {
         const r = ed.getBoundingClientRect();
@@ -105,4 +123,16 @@ export function initEditor() {
         drawEditor();
     };
     $('btnRot').onclick = rotateSource;
+
+    // "Lanjut": luruskan foto sesuai 4 titik, lalu serahkan ke langkah 3
+    $('btnWarp').onclick = async () => {
+        const b = $('btnWarp'), label = b.textContent;
+        b.disabled = true;
+        b.textContent = 'Memproses…';
+        await new Promise((r) => setTimeout(r, 30)); // beri waktu UI update sebelum proses berat
+        const raw = warp(editor.src, editor.pts, PW, PH);
+        onDone(raw);
+        b.disabled = false;
+        b.textContent = label;
+    };
 }

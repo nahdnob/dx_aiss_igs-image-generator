@@ -1,10 +1,10 @@
 // Salin file Tesseract (worker, core wasm, data bahasa) ke folder tujuan
 // supaya versi PWA membaca teks dari file sendiri, tanpa CDN, dan bisa offline.
-// Pakai: node scripts/copy-ocr.mjs pwa-public/ocr   (otomatis lewat "npm run build:pwa")
+// Pakai: node scripts/copy-ocr.mjs public/ocr   (otomatis lewat "npm run build:pwa")
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 
 const NM = 'node_modules';
-const OUT = process.argv[2] || 'pwa-public/ocr';
+const OUT = process.argv[2] || 'public/ocr';
 const core = `${NM}/tesseract.js-core`;
 const need = [
     `${NM}/tesseract.js/dist/tesseract.min.js`,

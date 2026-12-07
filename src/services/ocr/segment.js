@@ -2,7 +2,7 @@
 // MENYIAPKAN POTONGAN GAMBAR UNTUK OCR
 // region: crop biasa · inkMask/authBoxes: segmentasi per karakter · maskCanvas: render 1 karakter
 // =====================================================================
-import { boxBlur, isRed, lum, otsu } from '../imaging.js';
+import { boxBlur, isRed, lum, otsu } from '@/services/image/imaging.js';
 
 /** Crop area (relatif plat 0..1) → grayscale, opsional invert & Otsu, diperbesar, diberi margin putih. */
 export function region(src, rx0, ry0, rx1, ry1, invert, scale = 2, binar = false) {

@@ -1,4 +1,4 @@
 node_modules/
 dist/
 dist-pwa/
-pwa-public/ocr/
+public/ocr/

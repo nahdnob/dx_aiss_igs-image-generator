@@ -1,6 +1,6 @@
 // =====================================================================
 // PARSING TEKS HASIL OCR → nilai kolom
-// Fungsi murni (tanpa DOM) supaya mudah dites: lihat tests/parse.test.js
+// Fungsi murni (tanpa DOM) supaya mudah dites: lihat tests/unit/ocr-parse.test.js
 // =====================================================================
 
 /** Huruf yang sering salah baca → angka (dipakai di posisi yang pasti angka). */

@@ -4,7 +4,7 @@
 // untuk offline. Setelah tersimpan, toast tidak muncul lagi di pembukaan berikutnya.
 // =====================================================================
 import { registerSW } from 'virtual:pwa-register';
-import { $ } from './dom.js';
+import { $ } from '@/support/dom.js';
 
 const HIDE_AFTER_MS = 4000; // lama toast "Siap dipakai offline" tampil sebelum hilang
 

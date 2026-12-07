@@ -2,6 +2,10 @@ import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { VitePWA } from 'vite-plugin-pwa';
+import { fileURLToPath } from 'node:url';
+
+// '@/...' = folder src/ (seperti namespace App\ di Laravel), mis. import ... from '@/config/template.js'
+const src = fileURLToPath(new URL('./src', import.meta.url));
 
 // Dua jenis build:
 //   npm run build      → dist/index.html, satu file (dibuka langsung dari file, OCR via CDN)
@@ -21,7 +25,7 @@ export default defineConfig(({ mode }) => {
         return {
             base: './',
             publicDir: false,
-            resolve: { alias: { 'virtual:pwa-register': '/src/pwa-stub.js' } },
+            resolve: { alias: { '@': src, 'virtual:pwa-register': '/src/pwa/register-stub.js' } },
             plugins: [tailwindcss(), viteSingleFile()],
             build: { target: 'es2020' },
         };
@@ -29,13 +33,14 @@ export default defineConfig(({ mode }) => {
 
     return {
         base: './',
-        publicDir: 'pwa-public', // ikon + ocr/ (ocr/ diisi oleh scripts/copy-ocr.mjs)
+        publicDir: 'public', // ikon + ocr/ (ocr/ diisi oleh scripts/copy-ocr.mjs)
+        resolve: { alias: { '@': src } },
         plugins: [
             tailwindcss(),
             pwaHead(),
             VitePWA({
                 registerType: 'autoUpdate', // versi baru dipasang otomatis saat online
-                injectRegister: false, // didaftarkan manual di src/pwa.js
+                injectRegister: false, // didaftarkan manual di src/pwa/register.js
                 manifest: {
                     name: 'IGS Image Generator',
                     short_name: 'Nameplate',

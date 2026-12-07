@@ -51,16 +51,17 @@ Setiap kali Anda menyimpan file (**Ctrl + S**), browser langsung menampilkan per
 
 Berhenti: tekan **Ctrl + C** di terminal.
 
-> **Tips:** sebelum mengubah banyak hal, salin dulu folder proyek sebagai cadangan,
-> misalnya `nameplate-app-backup-2026-12-07`.
+> **Tips:** proyek ini memakai **git**. Sebelum mengubah banyak hal, simpan titik aman:
+> `git add -A` lalu `git commit -m "keterangan"`. Kalau hasilnya kacau, lihat perubahan dengan
+> `git diff`, atau batalkan semua perubahan yang belum di-commit dengan `git restore .`.
 
 ---
 
 ## 3. Mau mengubah apa, edit di mana
 
-### Teks & isi gambar PNG → `src/config.js`
+### Teks & isi gambar PNG → `src/config/template.js`
 
-| Yang ingin diubah | Bagian di `src/config.js` |
+| Yang ingin diubah | Bagian di `src/config/template.js` |
 |---|---|
 | Judul di gambar ("Nameplate") | `TEMPLATE.title` |
 | Teks 3 kotak poin cek (oranye) | `TEMPLATE.notes` |
@@ -70,7 +71,7 @@ Berhenti: tekan **Ctrl + C** di terminal.
 | Posisi nameplate kecil di oval ECU | `TEMPLATE.ecuLabel` |
 | Kotak merah bila baris teks tidak terdeteksi | `TEMPLATE.defaultBoxes` |
 | Warna bingkai, latar biru, kotak oranye, merah | `COL` |
-| Area foto yang dibaca OCR | `OCR.roi` |
+| Area foto yang dibaca OCR | `OCR.roi` di **`src/config/app.js`** |
 
 Contoh mengubah teks poin cek:
 
@@ -88,16 +89,16 @@ Teks yang panjang otomatis dipecah menjadi 2 baris.
 
 | Yang ingin diubah | File |
 |---|---|
-| Warna tema (tombol, judul, langkah aktif) | `src/style.css` → blok `@theme`, baris `--color-acc…` |
+| Warna tema (tombol, judul, langkah aktif) | `src/styles/app.css` → blok `@theme`, baris `--color-acc…` |
 | Tulisan di halaman: judul, petunjuk, label tombol & kolom | `index.html` |
-| Logo di header | timpa `src/assets/logo.png` (persegi, mis. 128×128 px) |
-| Gambar ECU | timpa `src/assets/ecu.webp` (nama file harus sama) |
+| Logo di header | timpa `src/assets/images/logo.png` (persegi, mis. 128×128 px) |
+| Gambar ECU | timpa `src/assets/images/ecu.webp` (nama file harus sama) |
 
 ### Aplikasi saat di-install
 
 | Yang ingin diubah | File |
 |---|---|
-| Ikon aplikasi (desktop / home screen) | timpa file di `pwa-public/icons/` dengan ukuran yang sama: `icon-192.png` (192×192), `icon-512.png` (512×512), `maskable-512.png` (512×512, logo di tengah ±80%, latar penuh tanpa transparan), `apple-touch-icon.png` (180×180, latar penuh), `favicon-32.png` (32×32) |
+| Ikon aplikasi (desktop / home screen) | timpa file di `public/icons/` dengan ukuran yang sama: `icon-192.png` (192×192), `icon-512.png` (512×512), `maskable-512.png` (512×512, logo di tengah ±80%, latar penuh tanpa transparan), `apple-touch-icon.png` (180×180, latar penuh), `favicon-32.png` (32×32) |
 | Nama & deskripsi aplikasi | `vite.config.js` → bagian `manifest` (`name`, `short_name`, `description`) |
 | Warna bilah judul aplikasi | `vite.config.js` → `theme_color` dan meta `theme-color` |
 
@@ -105,10 +106,10 @@ Teks yang panjang otomatis dipecah menjadi 2 baris.
 
 | Yang ingin diubah | File |
 |---|---|
-| Format Part Number, kode atas, Authorization | `src/ocr/parse.js` (setelah itu jalankan `npm test`) |
-| Gambar PNG: letak panah, simbol R, tulisan Part Number/Authorization | `src/render.js` → fungsi `draw()` |
-| Kolom wajib sebelum download | `src/main.js` → fungsi `validate()` |
-| Pengaturan kamera | `src/camera.js` |
+| Format Part Number, kode atas, Authorization | `src/services/ocr/parse.js` (setelah itu jalankan `npm test`) |
+| Gambar PNG: letak panah, simbol R, tulisan Part Number/Authorization | `src/services/output/nameplate-image.js` → fungsi `draw()` |
+| Kolom wajib sebelum download | `src/steps/step3-result.js` → fungsi `validate()` |
+| Pengaturan kamera | `src/steps/step1-photo.js` (ukuran foto maksimal: `MAX_SOURCE_PX` di `src/config/app.js`) |
 
 ---
 
@@ -196,42 +197,69 @@ Semua dijalankan di terminal VS Code, di dalam folder proyek.
 
 ```
 nameplate-app/
-├─ index.html              tampilan halaman (3 langkah)
-├─ vite.config.js          pengaturan build & manifest PWA (nama, warna, ikon)
-├─ package.json            daftar perintah & library
-├─ src/
-│  ├─ config.js            ← PALING SERING DIEDIT: teks, posisi, warna gambar, area OCR
-│  ├─ style.css            warna tema aplikasi & gaya tombol/form
-│  ├─ main.js              alur langkah 1-3, validasi, download
-│  ├─ camera.js            langkah 1: kamera / pilih file
-│  ├─ editor.js            langkah 2: tarik 4 titik sudut
-│  ├─ warp.js              meluruskan foto
-│  ├─ imaging.js           perjelas gambar (kecerahan, kontras, ketajaman)
-│  ├─ layout.js            deteksi posisi baris P/No. & auth
-│  ├─ render.js            menggambar PNG output
-│  ├─ pwa.js               mode offline & toast "Siap dipakai offline" (lama tampil: HIDE_AFTER_MS)
-│  ├─ pwa-stub.js          pengganti pwa.js untuk build satu file (jangan diubah)
-│  ├─ dom.js               fungsi bantu
-│  ├─ ocr/
-│  │  ├─ index.js          menjalankan OCR (Tesseract)
-│  │  ├─ segment.js        memotong gambar per karakter untuk OCR
-│  │  └─ parse.js          teks hasil OCR → isi kolom
-│  └─ assets/
-│     ├─ logo.png          logo di header
-│     ├─ ecu.webp          gambar ECU
-│     └─ rc.woff2          font judul & poin cek
-├─ pwa-public/
-│  ├─ icons/               ikon aplikasi saat di-install
-│  └─ ocr/                 file OCR (dibuat otomatis, jangan diedit)
-├─ scripts/copy-ocr.mjs    menyalin file OCR (otomatis)
-├─ tests/parse.test.js     tes parser OCR
+├─ index.html                  tampilan halaman (3 langkah)                ≈ resources/views
+├─ vite.config.js              pengaturan build & manifest PWA (nama, warna, ikon)
+├─ jsconfig.json               supaya VS Code paham import '@/...'
+├─ package.json                daftar perintah & library                   ≈ composer.json
 │
-├─ node_modules/           dibuat oleh npm install (jangan diedit)
-├─ dist/                   hasil npm run build (jangan diedit)
-└─ dist-pwa/               hasil npm run build:pwa → ini yang di-upload
+├─ src/                                                                    ≈ app/
+│  ├─ main.js                  titik awal: menyambung langkah 1 → 2 → 3   ≈ bootstrap/app.php
+│  │
+│  ├─ config/                                                              ≈ config/
+│  │  ├─ template.js           ← PALING SERING DIEDIT: teks, posisi, warna gambar PNG
+│  │  └─ app.js                ukuran foto, kamera, area & file OCR
+│  │
+│  ├─ steps/                   mengatur tampilan tiap langkah              ≈ Controllers
+│  │  ├─ wizard.js             penunjuk langkah 1-2-3, tombol kembali, pesan error
+│  │  ├─ step1-photo.js        langkah 1: kamera / pilih file
+│  │  ├─ step2-crop.js         langkah 2: tarik 4 titik sudut, lalu luruskan
+│  │  └─ step3-result.js       langkah 3: slider, OCR → kolom, validasi, download
+│  │
+│  ├─ services/                logika murni, tidak mengubah tampilan      ≈ app/Services
+│  │  ├─ image/
+│  │  │  ├─ warp.js            meluruskan foto
+│  │  │  ├─ imaging.js         perjelas gambar + fungsi bantu piksel
+│  │  │  └─ plate-layout.js    deteksi posisi baris P/No. & auth
+│  │  ├─ ocr/
+│  │  │  ├─ index.js           menjalankan OCR (Tesseract)
+│  │  │  ├─ segment.js         memotong gambar per karakter untuk OCR
+│  │  │  └─ parse.js           teks hasil OCR → isi kolom
+│  │  └─ output/
+│  │     └─ nameplate-image.js menggambar PNG output
+│  │
+│  ├─ support/                 fungsi bantu umum                          ≈ helpers
+│  │  ├─ dom.js                $('id') = document.getElementById
+│  │  └─ download.js           menyimpan file PNG
+│  │
+│  ├─ pwa/
+│  │  ├─ register.js           mode offline & toast "Siap dipakai offline" (lama tampil: HIDE_AFTER_MS)
+│  │  └─ register-stub.js      pengganti register.js untuk build satu file (jangan diubah)
+│  │
+│  ├─ styles/app.css           warna tema aplikasi & gaya tombol/form     ≈ resources/css
+│  └─ assets/
+│     ├─ images/               logo.png (header), ecu.webp (gambar ECU)
+│     └─ fonts/                rc.woff2 (font judul & poin cek)
+│
+├─ public/                     disalin apa adanya ke hasil build           ≈ public/
+│  ├─ icons/                   ikon aplikasi saat di-install
+│  └─ ocr/                     file OCR (dibuat otomatis, jangan diedit)
+├─ scripts/copy-ocr.mjs        menyalin file OCR ke public/ocr (otomatis)
+├─ tests/unit/                 tes parser OCR                              ≈ tests/Unit
+│
+├─ node_modules/               dibuat oleh npm install (jangan diedit)     ≈ vendor/
+├─ dist/                       hasil npm run build (jangan diedit)
+└─ dist-pwa/                   hasil npm run build:pwa → ini yang di-upload
 ```
 
-Folder `node_modules`, `dist`, `dist-pwa`, dan `pwa-public/ocr` dibuat otomatis.
+### Aturan sederhana
+
+- **`steps/`** boleh menyentuh HTML (tombol, kolom, pesan). Isinya: ambil input → panggil service → tampilkan hasil.
+- **`services/`** tidak boleh mengubah tampilan (tidak memakai `$()`), cukup terima data lalu kembalikan hasil.
+  Dengan begitu logikanya bisa dites seperti `tests/unit/ocr-parse.test.js`.
+- **Import pakai `@/`**, artinya folder `src/`. Contoh: `import { TEMPLATE } from '@/config/template.js'`.
+  Tidak perlu menghitung `../../`.
+
+Folder `node_modules`, `dist`, `dist-pwa`, dan `public/ocr` dibuat otomatis.
 Boleh dihapus kapan saja; akan dibuat ulang oleh `npm install` / `npm run build:pwa`.
 
 ---
@@ -245,7 +273,7 @@ npm test
 Kalau ada hasil baca yang salah di lapangan:
 
 1. Di aplikasi, buka panel **"Teks mentah hasil baca"** dan salin teksnya.
-2. Tambahkan sebagai kasus baru di `tests/parse.test.js`, contoh:
+2. Tambahkan sebagai kasus baru di `tests/unit/ocr-parse.test.js`, contoh:
 
    ```js
    it('kasus lapangan 7 Des', () => {
@@ -253,7 +281,7 @@ Kalau ada hasil baca yang salah di lapangan:
    });
    ```
 
-3. Perbaiki `src/ocr/parse.js` sampai `npm test` lulus semua.
+3. Perbaiki `src/services/ocr/parse.js` sampai `npm test` lulus semua.
 
 Catatan: saat ini teks huruf panjang seperti "DENSO INDONESIA" masih bisa terbaca sebagai
 Part Number palsu (perilaku dari versi awal, ditandai di file tes).

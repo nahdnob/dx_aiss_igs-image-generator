@@ -1,10 +1,17 @@
 // =====================================================================
 // LANGKAH 1: AMBIL FOTO (kamera langsung / pilih file)
 // =====================================================================
-import { MAX_SOURCE_PX, PLATE_RATIO } from './config.js';
-import { $ } from './dom.js';
+import { MAX_SOURCE_PX, PLATE_RATIO } from '@/config/app.js';
+import { $ } from '@/support/dom.js';
+import { setStep } from './wizard.js';
 
 let stream = null;
+
+/** Buka langkah 1 (dipakai tombol "kembali"). */
+export function showPhotoStep() {
+    setStep(1);
+    camMsg('');
+}
 
 /** Pesan di bawah tombol kamera (bad = merah). */
 export function camMsg(t, bad) {
@@ -44,7 +51,7 @@ export function stopLive() {
  * Pasang event tombol langkah 1.
  * @param {(src: HTMLCanvasElement, pts?: number[][]) => void} onPhoto dipanggil saat foto siap
  */
-export function initCamera(onPhoto) {
+export function initPhotoStep(onPhoto) {
     $('btnLive').onclick = startLive;
     $('btnStop').onclick = stopLive;
 

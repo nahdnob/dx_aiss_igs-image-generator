@@ -3,7 +3,7 @@
 /* Font judul & poin cek di gambar output */
 @font-face {
     font-family: 'RC';
-    src: url('./assets/rc.woff2') format('woff2');
+    src: url('../assets/fonts/rc.woff2') format('woff2');
     font-weight: 700;
 }
 

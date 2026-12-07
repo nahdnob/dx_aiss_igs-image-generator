@@ -1,8 +1,8 @@
 // Tes parser OCR. Jalankan: npm test
 // Tips: kalau ada hasil baca yang salah di lapangan, salin teks dari panel
-// "Teks mentah hasil baca" ke sini sebagai kasus baru, lalu perbaiki parse.js.
+// "Teks mentah hasil baca" ke sini sebagai kasus baru, lalu perbaiki src/services/ocr/parse.js.
 import { describe, expect, it } from 'vitest';
-import { clean, parseAuth, parseCode, parsePN, toDig, toLet, voteAuth } from '../src/ocr/parse.js';
+import { clean, parseAuth, parseCode, parsePN, toDig, toLet, voteAuth } from '@/services/ocr/parse.js';
 
 describe('toDig / toLet', () => {
     it('mengoreksi huruf yang mirip angka', () => {

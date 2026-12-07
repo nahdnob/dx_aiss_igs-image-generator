@@ -1,7 +1,7 @@
 // =====================================================================
 // GAMBAR OUTPUT (PNG 1596 × 934)
 // =====================================================================
-import { COL, FCOND, FONT, H, SCALE, TEMPLATE as T, W } from './config.js';
+import { COL, FCOND, FONT, H, SCALE, TEMPLATE as T, W } from '@/config/template.js';
 
 function setFont(c, size, weight = '400', fam = FONT) {
     c.font = `${weight} ${size}px ${fam}`;
