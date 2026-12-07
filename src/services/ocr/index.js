@@ -55,7 +55,7 @@ async function readAuth(w, src, raw, roi) {
     // 2. crop rapat hasil segmentasi, baca per baris lagi
     const mk = inkMask(src, roi, 1.5),
         boxes = authBoxes(mk);
-    raw.push('[Auth] segmen: ' + (boxes ? boxes.length : 0));
+    raw.push('[Auth] segmen: ' + (boxes ? boxes.length : 0) + ', kanal: ' + mk.channel);
     let pos = null;
     if (boxes && boxes.length >= 4 && boxes.length <= 8) {
         const all = {
@@ -108,11 +108,13 @@ export async function readPlate(src, layout, onStatus) {
     await w.setParameters({ tessedit_char_whitelist: OCR.whitelist, tessedit_pageseg_mode: '7' });
     // 1. kode atas (teks putih di pita hitam → invert)
     onStatus('Membaca kode atas…');
-    const r1 = (await w.recognize(region(src, ...R.code, true))).data.text;
+    const c1 = region(src, ...R.code, true);
+    const r1 = (await w.recognize(c1)).data.text;
     raw.push('[Kode] ' + r1.trim());
     // 2. part number
     onStatus('Membaca Part Number…');
-    const r2 = (await w.recognize(region(src, ...R.pn, false))).data.text;
+    const c2 = region(src, ...R.pn, false);
+    const r2 = (await w.recognize(c2)).data.text;
     raw.push('[P/No] ' + r2.trim());
     // 3. authorization number
     onStatus('Membaca Authorization No.…');
@@ -140,5 +142,7 @@ export async function readPlate(src, layout, onStatus) {
         }
     }
     await w.setParameters({ tessedit_pageseg_mode: '7' });
+    // kanal greyscale yang dipakai (luma = normal; R/G/B = greyscale adaptif aktif)
+    raw.unshift(`[Kanal] kode=${c1.dataset.channel}, P/No=${c2.dataset.channel}`);
     return { code, pn, auth, raw };
 }

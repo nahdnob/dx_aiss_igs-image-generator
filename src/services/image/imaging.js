@@ -56,6 +56,88 @@ export function otsu(hist, tot) {
     return th;
 }
 
+// ---------------------------------------------------------------------
+// GREYSCALE ADAPTIF
+// Rumus luma (kecerahan menurut mata manusia) tidak selalu memisahkan
+// tulisan dari latar dengan baik. Contoh: tulisan biru di plat kuning
+// hampir sama terangnya, tapi di kanal Biru bedanya sangat jelas.
+// Jadi untuk setiap area dicoba beberapa kanal, lalu dipakai yang
+// paling tajam memisahkan dua kelompok warna (tulisan vs latar).
+// ---------------------------------------------------------------------
+
+/** Kanal kandidat. Index 0 (luma) = pilihan default. */
+export const CHANNELS = [
+    { name: 'luma', get: lum },
+    { name: 'R', get: (d, i) => d[i] },
+    { name: 'G', get: (d, i) => d[i + 1] },
+    { name: 'B', get: (d, i) => d[i + 2] },
+];
+
+/** Kanal lain dipakai hanya bila minimal sekian kali lebih tajam dari luma (hindari ganti kanal tanpa alasan). */
+const SWITCH_MARGIN = 1.25;
+/**
+ * Skor minimum supaya kanal lain boleh dipakai. Area yang isinya cuma noise kamera
+ * (tanpa tulisan) skornya ±2–3 di semua kanal; area bertulisan biasanya > 10.
+ */
+const MIN_SPLIT = 5;
+
+/**
+ * Seberapa jelas tulisan terpisah dari latar: jarak antara dua kelompok warna
+ * dibanding sebaran (noise) di dalam tiap kelompok. Rasio Fisher σB² / σW²,
+ * dengan σB² dari ambang Otsu terbaik.
+ * Kanal yang kontrasnya tinggi TAPI berisik tidak otomatis menang, karena noise ikut dihitung.
+ */
+export function splitScore(hist, tot) {
+    let sum = 0,
+        sum2 = 0;
+    for (let i = 0; i < 256; i++) {
+        sum += i * hist[i];
+        sum2 += i * i * hist[i];
+    }
+    const varT = sum2 / tot - (sum / tot) ** 2; // sebaran total
+    let sB = 0,
+        wB = 0,
+        varB = 0;
+    for (let t = 0; t < 256; t++) {
+        wB += hist[t];
+        if (!wB) continue;
+        const wF = tot - wB;
+        if (!wF) break;
+        sB += t * hist[t];
+        const v = (wB / tot) * (wF / tot) * (sB / wB - (sum - sB) / wF) ** 2;
+        if (v > varB) varB = v;
+    }
+    return varB / Math.max(1, varT - varB); // sebaran di dalam kelompok minimal 1 supaya tidak bagi nol
+}
+
+/**
+ * Pilih kanal greyscale terbaik untuk area persegi di data piksel RGBA.
+ * Piksel merah (tanda spidol, lihat isRed) tidak ikut dihitung.
+ * @param {Uint8ClampedArray} d data piksel RGBA
+ * @param {number} w lebar gambar
+ * @param {number[]} rect [x0, y0, x1, y1] area yang dinilai (default: seluruh gambar)
+ * @returns {{ name: string, get: (d, i) => number }} salah satu dari CHANNELS
+ */
+export function pickChannel(d, w, rect) {
+    const h = d.length / 4 / w,
+        [x0, y0, x1, y1] = rect || [0, 0, w, h];
+    const hists = CHANNELS.map(() => new Uint32Array(256));
+    let tot = 0;
+    for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+            const i = (y * w + x) * 4;
+            if (isRed(d, i)) continue;
+            for (let k = 0; k < CHANNELS.length; k++) hists[k][CHANNELS[k].get(d, i) | 0]++;
+            tot++;
+        }
+    if (!tot) return CHANNELS[0];
+    const scores = hists.map((hs) => splitScore(hs, tot));
+    let best = 0;
+    for (let k = 1; k < scores.length; k++) if (scores[k] > scores[best]) best = k;
+    const better = scores[best] >= scores[0] * SWITCH_MARGIN && scores[best] >= MIN_SPLIT;
+    return best && better ? CHANNELS[best] : CHANNELS[0];
+}
+
 /**
  * Perjelas foto plat: auto levels + kecerahan/kontras + unsharp mask.
  * @param {ImageData} raw

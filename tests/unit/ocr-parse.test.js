@@ -72,7 +72,7 @@ describe('parseAuth', () => {
 
 describe('voteAuth', () => {
     it('voting per posisi bila semua posisi terisi', () => {
-        const pos = [{ A: 2, 4: 1 }, { B: 1 }, { '1': 3 }, { '2': 1 }];
+        const pos = [{ A: 2, 4: 1 }, { B: 1 }, { 1: 3 }, { 2: 1 }];
         expect(voteAuth([], pos)).toBe('AB12');
     });
     it('cadangan: voting string utuh, panjang 6 diberi bonus', () => {

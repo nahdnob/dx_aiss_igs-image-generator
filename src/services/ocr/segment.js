@@ -2,9 +2,9 @@
 // MENYIAPKAN POTONGAN GAMBAR UNTUK OCR
 // region: crop biasa · inkMask/authBoxes: segmentasi per karakter · maskCanvas: render 1 karakter
 // =====================================================================
-import { boxBlur, isRed, lum, otsu } from '@/services/image/imaging.js';
+import { boxBlur, isRed, otsu, pickChannel } from '@/services/image/imaging.js';
 
-/** Crop area (relatif plat 0..1) → grayscale, opsional invert & Otsu, diperbesar, diberi margin putih. */
+/** Crop area (relatif plat 0..1) → greyscale adaptif (kanal terbaik), opsional invert & Otsu, diperbesar, diberi margin putih. */
 export function region(src, rx0, ry0, rx1, ry1, invert, scale = 2, binar = false) {
     const PW = src.width,
         PH = src.height;
@@ -21,8 +21,11 @@ export function region(src, rx0, ry0, rx1, ry1, invert, scale = 2, binar = false
     x.drawImage(src, sx, sy, sw, sh, 20, 20, sw * scale, sh * scale);
     const im = x.getImageData(0, 0, c.width, c.height),
         d = im.data;
+    // kanal dinilai dari isi crop saja, tanpa margin 20px
+    const ch = pickChannel(d, c.width, [20, 20, c.width - 20, c.height - 20]);
+    c.dataset.channel = ch.name;
     for (let i = 0; i < d.length; i += 4) {
-        let l = isRed(d, i) ? (invert ? 0 : 255) : lum(d, i);
+        let l = isRed(d, i) ? (invert ? 0 : 255) : ch.get(d, i);
         if (invert) l = 255 - l;
         d[i] = d[i + 1] = d[i + 2] = l;
     }
@@ -49,7 +52,7 @@ export function authRoi(layout, fallback, PW, PH) {
 export function inkMask(src, roi, scale) {
     const PW = src.width,
         PH = src.height;
-    // 1. crop + grayscale
+    // 1. crop + greyscale adaptif
     const [rx0, ry0, rx1, ry1] = roi;
     const sx = rx0 * PW,
         sy = ry0 * PH,
@@ -64,8 +67,9 @@ export function inkMask(src, roi, scale) {
     x.imageSmoothingQuality = 'high';
     x.drawImage(src, sx, sy, sw, sh, 0, 0, w, h);
     const d = x.getImageData(0, 0, w, h).data,
-        g = new Float32Array(w * h);
-    for (let j = 0; j < g.length; j++) g[j] = isRed(d, j * 4) ? 255 : lum(d, j * 4);
+        g = new Float32Array(w * h),
+        ch = pickChannel(d, w);
+    for (let j = 0; j < g.length; j++) g[j] = isRed(d, j * 4) ? 255 : ch.get(d, j * 4);
     // 2. ratakan cahaya: kurangi background lokal (radius besar supaya stroke tidak ikut hilang)
     const r = Math.max(8, h >> 1),
         bg = boxBlur(boxBlur(g, w, h, r), w, h, r);
@@ -80,7 +84,7 @@ export function inkMask(src, roi, scale) {
     const th = otsu(hist, g.length),
         m = new Uint8Array(w * h);
     for (let j = 0; j < m.length; j++) m[j] = nv[j] <= th ? 1 : 0;
-    return { m, w, h, g: nv, th };
+    return { m, w, h, g: nv, th, channel: ch.name };
 }
 
 /** Kotak per karakter dari mask tinta, atau null bila tidak ketemu. */
