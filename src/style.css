@@ -1,0 +1,116 @@
+@import 'tailwindcss';
+
+/* Font judul & poin cek di gambar output */
+@font-face {
+    font-family: 'RC';
+    src: url('./assets/rc.woff2') format('woff2');
+    font-weight: 700;
+}
+
+/* ===== Warna & token desain (ubah di sini, semua class ikut berubah) ===== */
+@theme {
+    --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+    --breakpoint-md: 700px;
+
+    --color-bg: #eef2f6;
+    --color-ink: #22303f;
+    --color-muted: #6b7a8c;
+    --color-line: #d6dee7;
+    --color-soft: #f6f8fb;
+    /* warna utama, diambil dari logo IGS */
+    --color-acc: #0034a4; /* biru navy: tombol utama, judul, langkah aktif */
+    --color-acc-d: #002d83; /* lebih gelap: hover tombol */
+    --color-acc2: #e8f0fe; /* biru sangat muda: latar info, hover tombol kedua */
+    --color-acc-line: #b8ccf0; /* garis tombol kedua */
+    --color-acc-ink: #0b2a6b; /* teks di atas latar acc2 */
+    --color-ok: #7cc242;
+    --color-warn: #fff8d6;
+    --color-warnb: #e8c547;
+    --color-err: #c4320a;
+
+    --shadow-panel: 0 1px 2px rgba(16, 35, 63, 0.06), 0 8px 24px rgba(16, 35, 63, 0.06);
+}
+
+@layer base {
+    canvas {
+        @apply block h-auto w-full rounded-md border border-[#e3e8ef] bg-white;
+    }
+}
+
+@layer components {
+    /* ---- tombol ---- */
+    .btn {
+        @apply inline-flex h-10 cursor-pointer items-center justify-center rounded px-4 text-sm font-semibold transition active:translate-y-px disabled:cursor-wait disabled:opacity-60;
+    }
+    .btn-primary {
+        @apply bg-acc text-white shadow-[0_2px_6px_--alpha(var(--color-acc)/28%)] hover:bg-acc-d;
+    }
+    .btn-secondary {
+        @apply border border-acc-line bg-white text-acc hover:bg-acc2;
+    }
+    .btn-ghost {
+        @apply bg-transparent px-2 text-muted hover:text-ink;
+    }
+
+    /* ---- form ---- */
+    .lbl {
+        @apply mt-3.5 mb-1.5 block text-xs font-medium text-[#4a5868];
+    }
+    .field {
+        @apply h-10 w-full rounded border border-line bg-white px-3 text-sm text-ink transition placeholder:text-[#aab4c0] hover:border-[#b9c6d3] focus:border-acc focus:ring-3 focus:ring-acc/15 focus:outline-none;
+    }
+    .field.auto {
+        @apply border-warnb bg-warn; /* kolom hasil OCR otomatis */
+    }
+    .sect {
+        @apply mt-[22px] mb-2 text-xs font-semibold tracking-[.8px] text-[#4a5868] uppercase;
+    }
+    .hint {
+        @apply mt-1.5 text-xs leading-normal text-muted;
+    }
+    .err {
+        @apply text-err;
+    }
+
+    /* ---- indikator langkah 1-2-3 ---- */
+    .step {
+        @apply relative flex-1 text-center text-[13px] text-[#9aa7b5];
+        @apply after:absolute after:top-5 after:right-[calc(50%+22px)] after:left-[calc(-50%+22px)] after:h-0.5 after:bg-[#dfe5ec];
+    }
+    .step:first-child::after {
+        display: none;
+    }
+    .step-ico {
+        @apply relative z-1 mx-auto mb-2 grid size-10 place-items-center rounded-full border-3 border-white bg-[#e9eef4] text-[#9aa7b5] shadow-[0_0_0_1px_#d6dee7] transition-all;
+    }
+    .step.on {
+        @apply font-semibold text-acc after:bg-ok;
+    }
+    .step.on .step-ico {
+        @apply bg-acc text-white shadow-[0_0_0_4px_--alpha(var(--color-acc)/16%)];
+    }
+    .step.done {
+        @apply cursor-pointer font-semibold text-[#5a9a2c] after:bg-ok;
+    }
+    .step.done .step-ico {
+        @apply bg-ok text-white shadow-[0_0_0_1px_var(--color-ok)];
+    }
+
+    /* ---- toast pojok kanan bawah ---- */
+    .toast {
+        @apply pointer-events-none fixed right-4 bottom-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-lg border border-line bg-white px-4 py-3 text-[13px] font-medium text-ink shadow-panel;
+        @apply translate-y-3 opacity-0 transition duration-300;
+    }
+    .toast.show {
+        @apply pointer-events-auto translate-y-0 opacity-100;
+    }
+    .toast-ico {
+        @apply grid size-5 flex-none place-items-center rounded-full;
+    }
+    .toast-ico.spin {
+        @apply animate-spin border-2 border-acc2 border-t-acc;
+    }
+    .toast-ico.ok {
+        @apply bg-ok text-xs font-bold text-white;
+    }
+}

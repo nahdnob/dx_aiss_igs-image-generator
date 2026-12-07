@@ -1,0 +1,28 @@
+{
+  "name": "igs-nameplate-generator",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/copy-ocr.mjs && vite --mode pwa",
+    "build": "vite build",
+    "build:pwa": "node scripts/copy-ocr.mjs && vite build --mode pwa",
+    "preview:pwa": "vite preview --mode pwa --outDir dist-pwa --port 4173",
+    "test": "vitest run",
+    "format": "prettier --write \"src/**/*.{js,css}\" index.html"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "prettier": "^3.6.0",
+    "tailwindcss": "^4.1.0",
+    "vite": "^7.0.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "vite-plugin-singlefile": "^2.3.0",
+    "vitest": "^3.2.0"
+  },
+  "optionalDependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "tesseract.js": "5.1.1",
+    "tesseract.js-core": "5.1.1"
+  }
+}

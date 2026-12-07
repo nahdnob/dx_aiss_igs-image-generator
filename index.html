@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IGS Image Generator</title>
+</head>
+<body class="bg-bg text-ink font-sans antialiased">
+
+<header class="bg-white border-b border-line px-7 py-3.5">
+    <div class="max-w-[1320px] mx-auto flex items-center gap-3.5">
+        <img src="/src/assets/logo.png" alt="IGS Image Generator" class="size-11 flex-none">
+        <div>
+            <h1 class="text-lg font-semibold tracking-[.2px]">IGS Image Generator</h1>
+            <p class="mt-0.5 text-[12.5px] text-muted">Ambil gambar nameplate, Atur dan sesuaikan, cek hasil baca otomatis, lalu download PNG resolusi tinggi 1596×934.</p>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-[980px] mx-auto px-3 py-[18px] md:px-6 md:pt-7 md:pb-12">
+    <h2 class="mb-[18px] text-center text-[15px] font-medium tracking-[1.2px] uppercase text-acc">Buat Gambar Nameplate</h2>
+    <ol class="flex mx-auto mb-[22px] w-[min(540px,100%)]">
+        <li id="st1" class="step on"><span class="step-ico"><svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>Ambil Gambar</li>
+        <li id="st2" class="step"><span class="step-ico"><svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14h14"/><path d="M2 6h14v14"/></svg></span>Sesuaikan</li>
+        <li id="st3" class="step"><span class="step-ico"><svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 13l2 2 4-4"/></svg></span>Cek &amp; Download</li>
+    </ol>
+
+    <!-- panel dengan penunjuk ke langkah aktif (--k: -1, 0, 1, di-set oleh JS) -->
+    <section id="panel" class="relative [--k:-1] px-4 py-5 md:px-9 md:pt-7 md:pb-[26px] bg-white border border-[#e1e7ee] rounded-[10px] shadow-panel
+        before:absolute before:-top-[9px] before:left-[calc(50%_+_var(--k)_*_min(540px,100%)_/_3)] before:size-4 before:-ml-2 before:rotate-45 before:bg-white before:border-l before:border-t before:border-[#e1e7ee] before:transition-[left] before:duration-250">
+        <!-- Langkah 1: ambil foto -->
+        <div id="step1">
+            <div class="text-center mb-5"><h3 class="mb-1 text-[17px] font-semibold">Ambil Foto Nameplate</h3><p class="text-[13px] text-muted">Foto dari depan, cahaya cukup, tanpa pantulan. Nameplate harus terlihat utuh.</p></div>
+            <div class="grid grid-cols-2 gap-3">
+                <button class="btn btn-secondary h-11" id="btnLive">Buka Kamera</button>
+                <label class="btn btn-primary h-11">Ambil foto / pilih gambar<input class="hidden" type="file" accept="image/*" capture="environment" id="fPhoto"></label>
+            </div>
+            <div class="hint" id="camMsg"></div>
+            <div id="liveBox" class="hidden">
+                <div class="relative mt-4 bg-black rounded-lg overflow-hidden">
+                    <video class="block w-full" id="vid" playsinline muted></video>
+                    <div class="absolute left-[12%] right-[12%] top-1/2 -translate-y-1/2 aspect-[258/132] border-2 border-dashed border-white rounded-lg shadow-[0_0_0_999px_rgba(0,0,0,.35)]"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 mt-3">
+                    <button class="btn btn-secondary h-11" id="btnStop">Tutup kamera</button>
+                    <button class="btn btn-primary h-11" id="btnSnap">Jepret</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Langkah 2: sesuaikan -->
+        <div id="step2" class="hidden">
+            <div class="text-center mb-5"><h3 class="mb-1 text-[17px] font-semibold">Atur sudut nameplate</h3><p class="text-left text-[13px] text-muted">* Tarik 4 titik ke <b>sudut nameplate</b> (kiri-atas, kanan-atas, kanan-bawah, kiri-bawah).</p></div>
+            <canvas id="ed" class="max-h-[60vh] object-contain touch-none cursor-crosshair"></canvas>
+            <div class="flex flex-wrap items-center gap-2.5 mt-6 pt-[18px] border-t border-[#edf0f4]">
+                <button class="btn btn-ghost back">&larr; Foto ulang</button>
+                <span class="flex-1"></span>
+                <button class="btn btn-secondary" id="btnRot">Putar 90°</button>
+                <button class="btn btn-secondary" id="btnReset">Reset titik</button>
+                <button class="btn btn-primary px-[22px]" id="btnWarp">Baca Nameplate</button>
+            </div>
+        </div>
+
+        <!-- Langkah 3: cek hasil baca & download -->
+        <div id="step3" class="hidden">
+            <div class="text-center mb-5"><h3 class="mb-1 text-[17px] font-semibold">Cek data &amp; download</h3></div>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
+                <div><label class="lbl mt-0">Kode atas <span class="text-err">*</span></label><input class="field" id="cCode"></div>
+                <div><label class="lbl mt-0">Part Number <span class="text-err">*</span></label><input class="field" id="cPN" placeholder="JK039100-1800"></div>
+                <div><label class="lbl mt-0">Authorization No. <span class="text-err">*</span></label><input class="field" id="cAuth"></div>
+            </div>
+            <div class="mt-4 px-3 py-2.5 text-[13px] text-acc-ink bg-acc2 border-l-3 border-acc rounded" id="ocrStat">Membaca teks…</div>
+
+            <div class="flex items-center justify-between mt-[22px] mb-2.5"><h4 class="sect my-0">Preview</h4><span class="px-2.5 py-[3px] text-[11.5px] text-muted bg-soft border border-[#e6ebf1] rounded-full">PNG 1596 × 934</span></div>
+            <canvas id="cv" class="shadow-[0_2px_10px_rgba(16,35,63,.08)]"></canvas>
+
+            <div class="grid grid-cols-1 items-start md:grid-cols-2 md:gap-7">
+                <div><h4 class="sect">Nameplate setelah diluruskan</h4><canvas id="enh"></canvas></div>
+                <div>
+                    <h4 class="sect">Penyesuaian gambar</h4>
+                    <label class="lbl">Kecerahan <span id="vB"></span></label><input class="w-full accent-acc" type="range" id="sB" min="-60" max="60" value="0">
+                    <label class="lbl">Kontras <span id="vC"></span></label><input class="w-full accent-acc" type="range" id="sC" min="60" max="200" value="115">
+                    <label class="lbl">Ketajaman <span id="vS"></span></label><input class="w-full accent-acc" type="range" id="sS" min="0" max="250" value="90">
+                    <label class="flex items-center gap-2 mt-3.5 text-[13px] text-ink cursor-pointer"><input class="size-4 m-0 accent-acc" type="checkbox" id="cBoxes" checked> Tampilkan kotak merah</label>
+                </div>
+            </div>
+
+            <details class="mt-3"><summary class="hint cursor-pointer">Teks mentah hasil baca</summary><pre class="whitespace-pre-wrap p-2.5 text-[11px] bg-soft border border-[#e6ebf1] rounded" id="ocrRaw"></pre></details>
+            <div class="flex flex-wrap items-center gap-2.5 mt-6 pt-[18px] border-t border-[#edf0f4]">
+                <button class="btn btn-ghost back">&larr; Foto ulang</button>
+                <span class="flex-1"></span>
+                <button class="btn btn-secondary" id="btnReOcr">Baca ulang teks</button>
+                <button class="btn btn-primary px-[22px]" id="btnDl">Download PNG</button>
+            </div>
+            <div class="hint text-right">Nama file: <span id="cName"></span></div>
+            <div class="hint err text-right" id="msg"></div>
+        </div>
+    </section>
+</main>
+
+<!-- toast status offline (hanya muncul saat pertama kali menyimpan aplikasi), diatur oleh src/pwa.js -->
+<div id="toast" role="status" aria-live="polite" class="toast">
+    <span id="toastIco" class="toast-ico"></span>
+    <span id="toastText"></span>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

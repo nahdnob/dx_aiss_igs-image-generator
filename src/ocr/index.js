@@ -1,0 +1,128 @@
+// =====================================================================
+// OCR: Tesseract.js dimuat saat pertama kali dibutuhkan
+// readPlate() mengembalikan { code, pn, auth, raw } — tidak menyentuh DOM form,
+// jadi tampilan diatur oleh main.js.
+// =====================================================================
+import { OCR } from '../config.js';
+import { clean, parseAuth, parseCode, parsePN, voteAuth } from './parse.js';
+import { authBoxes, authRoi, inkMask, maskCanvas, region } from './segment.js';
+
+let worker = null;
+
+function loadScript(src) {
+    return new Promise((ok, no) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = ok;
+        s.onerror = no;
+        document.head.appendChild(s);
+    });
+}
+
+async function getWorker(onStatus) {
+    if (worker) return worker;
+    if (!window.Tesseract) await loadScript(OCR.paths.script);
+    const { workerPath, corePath, langPath } = OCR.paths;
+    worker = await window.Tesseract.createWorker('eng', 1, {
+        workerPath, corePath, langPath,
+        gzip: true,
+        workerBlobURL: !OCR.isHttp,
+        logger: (m) => {
+            if (m.status && m.progress != null && m.status.includes('load'))
+                onStatus(`Menyiapkan pembaca teks… ${Math.round(m.progress * 100)}%`);
+        },
+    });
+    return worker;
+}
+
+/** Authorization number: campuran huruf & angka → baca per baris + per karakter, lalu voting. */
+async function readAuth(w, src, raw, roi) {
+    const lines = [];
+    // 1. baca per baris dari crop biasa (beberapa varian)
+    await w.setParameters({ tessedit_pageseg_mode: '7' });
+    for (const [sc, bin] of [[2, false], [3, false], [2, true]]) {
+        const t = (await w.recognize(region(src, ...roi, false, sc, bin))).data.text;
+        raw.push('[Auth] ' + t.trim());
+        const v = parseAuth(t);
+        if (v) lines.push(v);
+    }
+    // 2. crop rapat hasil segmentasi, baca per baris lagi
+    const mk = inkMask(src, roi, 1.5), boxes = authBoxes(mk);
+    raw.push('[Auth] segmen: ' + (boxes ? boxes.length : 0));
+    let pos = null;
+    if (boxes && boxes.length >= 4 && boxes.length <= 8) {
+        const all = {
+            x0: boxes[0].x0, x1: boxes[boxes.length - 1].x1,
+            y0: Math.min(...boxes.map((b) => b.y0)), y1: Math.max(...boxes.map((b) => b.y1)),
+        };
+        for (const thick of [0, 1]) {
+            const t = (await w.recognize(maskCanvas(mk, all, { targetH: 40, stretch: 1.3, thick, pad: 24 }))).data.text;
+            raw.push('[Auth/crop] ' + t.trim());
+            const v = parseAuth(t);
+            if (v) lines.push(v);
+        }
+        // 3. baca per karakter (psm 10), gabung dengan hasil baris yang panjangnya cocok
+        const n = boxes.length;
+        pos = boxes.map(() => ({}));
+        const add = (i, ch, wt) => { if (ch) pos[i][ch] = (pos[i][ch] || 0) + wt; };
+        lines.filter((v) => v.length === n).forEach((v) => [...v].forEach((ch, i) => add(i, ch, 1.2)));
+        await w.setParameters({ tessedit_pageseg_mode: '10' });
+        const per = [];
+        for (let i = 0; i < n; i++) {
+            let s = '';
+            for (const opt of [{ thick: 0 }, { thick: 1 }, { gray: true }]) {
+                const r = (await w.recognize(maskCanvas(mk, boxes[i], { targetH: 48, stretch: 1.2, ...opt }))).data;
+                const ch = clean(r.text).replace(/[^A-Z0-9]/g, '')[0] || '';
+                add(i, ch, 0.5 + (r.confidence || 0) / 100);
+                s += ch || '?';
+            }
+            per.push(s);
+        }
+        raw.push('[Auth/char] ' + per.join(' '));
+    }
+    // 4. voting per posisi, cadangan voting string utuh
+    return voteAuth(lines, pos);
+}
+
+/**
+ * Baca kode atas, Part Number, dan Authorization dari foto plat.
+ * @param {HTMLCanvasElement} src foto plat (sudah diluruskan & diperjelas)
+ * @param {object|null} layout hasil plateLayout()
+ * @param {(msg: string) => void} onStatus
+ */
+export async function readPlate(src, layout, onStatus) {
+    const w = await getWorker(onStatus), raw = [], R = OCR.roi;
+    await w.setParameters({ tessedit_char_whitelist: OCR.whitelist, tessedit_pageseg_mode: '7' });
+    // 1. kode atas (teks putih di pita hitam → invert)
+    onStatus('Membaca kode atas…');
+    const r1 = (await w.recognize(region(src, ...R.code, true))).data.text;
+    raw.push('[Kode] ' + r1.trim());
+    // 2. part number
+    onStatus('Membaca Part Number…');
+    const r2 = (await w.recognize(region(src, ...R.pn, false))).data.text;
+    raw.push('[P/No] ' + r2.trim());
+    // 3. authorization number
+    onStatus('Membaca Authorization No.…');
+    let auth = '';
+    try {
+        auth = await readAuth(w, src, raw, authRoi(layout, R.auth, src.width, src.height));
+    } catch (e) {
+        console.log('Auth OCR error', e);
+    }
+    let code = parseCode(r1), pn = parsePN(r2);
+    // 4. cadangan: baca seluruh plat dalam mode blok
+    if (!code || !pn || !auth) {
+        await w.setParameters({ tessedit_pageseg_mode: '6' });
+        const a = (await w.recognize(region(src, 0, 0.4, 1, 1, false, 1.5))).data.text;
+        const b = (await w.recognize(region(src, 0, 0, 1, 0.45, true, 1.5))).data.text;
+        raw.push('[Plate] ' + a.trim(), '[Band] ' + b.trim());
+        code = code || parseCode(b) || parseCode(a);
+        pn = pn || parsePN(a);
+        if (!auth) {
+            const l = clean(a).split('\n').find((x) => /12V|I2V/.test(x.replace(/\s/g, '')));
+            auth = parseAuth(l || '');
+        }
+    }
+    await w.setParameters({ tessedit_pageseg_mode: '7' });
+    return { code, pn, auth, raw };
+}
