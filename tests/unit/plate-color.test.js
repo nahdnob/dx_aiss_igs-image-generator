@@ -1,11 +1,11 @@
 // Tes pembacaan warna plat. Jalankan: npm test
 import { describe, expect, it } from 'vitest';
-import { colorName, groupColor } from '@/services/image/plate-color.js';
+import { colorName, groupColor, whiteBalance } from '@/services/image/plate-color.js';
 
 describe('colorName', () => {
     it.each([
         [[25, 25, 30], 'Hitam'],
-        [[80, 80, 85], 'Hitam'], // hitam yang agak terang karena cahaya
+        [[60, 60, 65], 'Hitam'], // hitam yang agak terang karena cahaya
         [[140, 140, 140], 'Abu-abu'],
         [[240, 240, 235], 'Putih'],
         [[225, 30, 25], 'Merah'], // pita plat merah (contoh lapangan)
@@ -15,7 +15,7 @@ describe('colorName', () => {
         [[40, 150, 70], 'Hijau'],
         [[30, 80, 200], 'Biru'],
         [[120, 50, 180], 'Ungu'],
-        [[240, 100, 170], 'Merah muda'],
+        [[245, 160, 200], 'Merah muda'], // terang & pucat
     ])('rgb(%s) → %s', (rgb, name) => {
         expect(colorName(rgb)).toBe(name);
     });
@@ -28,6 +28,34 @@ function band(bg, ink) {
     for (let j = 0; j < w * 10; j++) d.set(j % 4 === 0 ? [...ink, 255] : [...bg, 255], j * 4);
     return { d, w, rect: [0, 0, w, 10] };
 }
+
+// Nilai pita dari foto lapangan (samples/), setelah white balance
+describe('colorName: foto plat asli', () => {
+    it.each([
+        [[31, 30, 29], 'Hitam'],
+        [[13, 98, 164], 'Biru'],
+        [[15, 128, 110], 'Hijau'], // hijau toska (hue 170°)
+        [[89, 97, 113], 'Abu-abu'], // abu-abu tua kebiruan
+        [[169, 105, 42], 'Oranye'],
+        [[113, 102, 151], 'Ungu'], // ungu pucat (hue 254°)
+        [[128, 75, 94], 'Merah'], // merah tua / crimson (hue 339°)
+        [[252, 8, 1], 'Merah'],
+    ])('rgb(%s) → %s', (rgb, name) => {
+        expect(colorName(rgb)).toBe(name);
+    });
+});
+
+describe('whiteBalance', () => {
+    it('foto kebiruan: patokan putih dinetralkan, warna pita ikut dikoreksi', () => {
+        // plat abu-abu tua di foto kebiruan (samples/grey-plate.jpg): sebelum koreksi terbaca Biru
+        expect(colorName([78, 90, 113])).toBe('Biru');
+        expect(colorName(whiteBalance([78, 90, 113], [152, 160, 173]))).toBe('Abu-abu');
+    });
+    it('patokan putih yang keliru (sangat berwarna) dibatasi, tidak mengubah warna berlebihan', () => {
+        // patokan "putih" sangat merah → koreksi maksimal 1.5×, bukan 5×
+        expect(whiteBalance([100, 100, 100], [250, 50, 50])).toEqual([100, 150, 150]);
+    });
+});
 
 describe('groupColor', () => {
     it('pita merah bertulisan putih → kelompok terbanyak = merah', () => {

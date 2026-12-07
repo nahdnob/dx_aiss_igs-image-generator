@@ -5,7 +5,7 @@
 // =====================================================================
 import { OCR } from '@/config/app.js';
 import { isRedPlate } from '@/services/image/imaging.js';
-import { clean, parseAuth, parseCode, parsePN, voteAuth } from './parse.js';
+import { clean, parseAuth, parseCode, parsePN, parsePNStrict, voteAuth, votePN } from './parse.js';
 import { authBoxes, authRoi, inkMask, maskCanvas, region } from './segment.js';
 
 let worker = null;
@@ -117,8 +117,20 @@ export async function readPlate(src, layout, onStatus) {
     // 2. part number
     onStatus('Membaca Part Number…');
     const c2 = region(src, ...R.pn, { keepRed });
-    const r2 = (await w.recognize(c2)).data.text;
+    const d2 = (await w.recognize(c2)).data,
+        r2 = d2.text;
     raw.push('[P/No] ' + r2.trim());
+    // hasil pertama tidak persis sesuai format → baca ulang dengan variasi gambar, lalu voting
+    const pnReads = [{ text: r2, conf: d2.confidence }];
+    if (!parsePNStrict(r2)) {
+        // variasi: diperbesar, dan kanal greyscale lain (kanal otomatis kadang menambah karakter palsu)
+        const alt = c2.dataset.channel === 'luma' ? 'B' : 'luma';
+        for (const opt of [{ scale: 3 }, { channel: alt }, { channel: alt, scale: 3 }]) {
+            const d = (await w.recognize(region(src, ...R.pn, { keepRed, ...opt }))).data;
+            raw.push(`[P/No ulang] ${d.text.trim()} (yakin ${Math.round(d.confidence)}%)`);
+            pnReads.push({ text: d.text, conf: d.confidence });
+        }
+    }
     // 3. authorization number
     onStatus('Membaca Authorization No.…');
     let auth = '';
@@ -128,7 +140,7 @@ export async function readPlate(src, layout, onStatus) {
         console.log('Auth OCR error', e);
     }
     let code = parseCode(r1),
-        pn = parsePN(r2);
+        pn = votePN(pnReads);
     // 4. cadangan: baca seluruh plat dalam mode blok
     if (!code || !pn || !auth) {
         await w.setParameters({ tessedit_pageseg_mode: '6' });

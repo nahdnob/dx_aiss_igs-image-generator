@@ -44,6 +44,39 @@ export function parsePN(t) {
     return '';
 }
 
+/**
+ * Part Number yang PERSIS sesuai format: satu baris utuh (tanpa spasi) = 2 + 6 + "-" + 4 karakter.
+ * Berbeda dengan parsePN yang mencari potongan di mana saja (bisa salah potong
+ * bila OCR menyisipkan karakter ekstra, mis. JK0359100-0084 → KO359100-0084).
+ */
+export function parsePNStrict(t) {
+    for (const line of clean(t).split('\n')) {
+        const m = line.replace(/\s+/g, '').match(/^([A-Z0-9]{2})([A-Z0-9]{6})-*([A-Z0-9]{4})$/);
+        if (m) return toLet(m[1]) + toDig(m[2]) + '-' + toDig(m[3]);
+    }
+    return '';
+}
+
+/**
+ * Pilih Part Number dari beberapa hasil baca (variasi gambar).
+ * Suara = (2 bila persis sesuai format, 1 bila hasil potongan) × keyakinan Tesseract (0..1).
+ * Jadi dua hasil yang sama-sama sesuai format diputuskan oleh keyakinannya.
+ * @param {Array<string | {text: string, conf?: number}>} reads teks mentah OCR (+ keyakinan 0..100)
+ */
+export function votePN(reads) {
+    const votes = new Map();
+    for (const r of reads) {
+        const { text, conf = 100 } = typeof r === 'string' ? { text: r } : r;
+        const strict = parsePNStrict(text),
+            v = strict || parsePN(text);
+        if (v) votes.set(v, (votes.get(v) || 0) + (strict ? 2 : 1) * (conf / 100));
+    }
+    let best = '',
+        top = 0;
+    for (const [v, n] of votes) if (n > top) [best, top] = [v, n];
+    return best;
+}
+
 /** Customer P/No. (pita atas plat), mis. BYW-H594A-10 */
 export function parseCode(t) {
     for (const line of clean(t).split('\n')) {

@@ -2,7 +2,7 @@
 // Tips: kalau ada hasil baca yang salah di lapangan, salin teks dari panel
 // "Teks mentah hasil baca" ke sini sebagai kasus baru, lalu perbaiki src/services/ocr/parse.js.
 import { describe, expect, it } from 'vitest';
-import { clean, parseAuth, parseCode, parsePN, toDig, toLet, voteAuth } from '@/services/ocr/parse.js';
+import { clean, parseAuth, parseCode, parsePN, parsePNStrict, toDig, toLet, voteAuth, votePN } from '@/services/ocr/parse.js';
 
 describe('toDig / toLet', () => {
     it('mengoreksi huruf yang mirip angka', () => {
@@ -43,6 +43,33 @@ describe('parsePN', () => {
     // ubah parsePN lalu ganti harapan di bawah menjadi ''.
     it('perilaku saat ini: "DENSO INDONESIA" terbaca sebagai P/No. palsu', () => {
         expect(parsePN('DENSO INDONESIA')).toBe('DEN501N0-0NE5');
+    });
+});
+
+describe('parsePNStrict', () => {
+    it('baris pas format', () => {
+        expect(parsePNStrict('JK039100-0084')).toBe('JK039100-0084');
+    });
+    it('karakter ekstra (kasus plat biru) → ditolak, bukan dipotong', () => {
+        expect(parsePNStrict('JK0359100-0084')).toBe('');
+        expect(parsePN('JK0359100-0084')).toBe('KO359100-0084'); // parsePN biasa salah potong
+    });
+});
+
+describe('votePN', () => {
+    it('kasus plat biru: hasil pas format menang atas hasil potongan', () => {
+        expect(votePN(['JK0359100-0084', 'JK039100-0084'])).toBe('JK039100-0084');
+    });
+    it('dua hasil pas format tapi berbeda → yang keyakinannya lebih tinggi', () => {
+        const reads = [
+            { text: 'JK0359100-0084', conf: 70 },
+            { text: 'JK059100-0084', conf: 8 },
+            { text: 'JK039100-0084', conf: 58 },
+        ];
+        expect(votePN(reads)).toBe('JK039100-0084');
+    });
+    it('tidak ada yang cocok', () => {
+        expect(votePN(['DENSO', ''])).toBe('');
     });
 });
 

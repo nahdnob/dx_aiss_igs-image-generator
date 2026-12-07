@@ -88,10 +88,11 @@ function markAuto(id, val) {
 async function runOCR() {
     if (st.busy || !st.photo) return;
     st.busy = true;
-    // warna dibaca dulu (cepat, tanpa OCR), jadi tetap terisi meski OCR gagal
-    const col = plateColor(st.photo);
+    // warna dibaca dulu (cepat, tanpa OCR), jadi tetap terisi meski OCR gagal.
+    // Dari foto SEBELUM diperjelas (st.raw): enhance() menggeser warna.
+    const col = plateColor(st.raw);
     markAuto('cColor', col.name);
-    const colInfo = `[Warna] plat=${col.name} rgb(${col.band}), tulisan=${col.inkName} rgb(${col.ink})`;
+    const colInfo = `[Warna] plat=${col.name} rgb(${col.band}), putih=rgb(${col.white}), tulisan=${col.inkName}`;
     $('ocrRaw').textContent = colInfo;
     setOcr('Menyiapkan pembaca teks…');
     try {

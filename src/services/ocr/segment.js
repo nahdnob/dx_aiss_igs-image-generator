@@ -2,16 +2,17 @@
 // MENYIAPKAN POTONGAN GAMBAR UNTUK OCR
 // region: crop biasa · inkMask/authBoxes: segmentasi per karakter · maskCanvas: render 1 karakter
 // =====================================================================
-import { boxBlur, isRed, otsu, pickChannel } from '@/services/image/imaging.js';
+import { boxBlur, CHANNELS, isRed, otsu, pickChannel } from '@/services/image/imaging.js';
 
 /**
  * Crop area (relatif plat 0..1) → greyscale adaptif (kanal terbaik), diperbesar, diberi margin putih.
- * @param {{invert?: boolean, scale?: number, binar?: boolean, keepRed?: boolean}} [o]
+ * @param {{invert?: boolean, scale?: number, binar?: boolean, keepRed?: boolean, channel?: string}} [o]
  *   invert = balik warna (tulisan terang di pita gelap) · binar = hitam-putih Otsu ·
  *   keepRed = plat dicetak merah: di area biasa merah = tulisan. Di area invert (pita atas)
- *   merah = LATAR di belakang tulisan putih, jadi tetap dibuang seperti biasa.
+ *   merah = LATAR di belakang tulisan putih, jadi tetap dibuang seperti biasa. ·
+ *   channel = paksa kanal greyscale ('luma', 'R', 'G', 'B'); default dipilih otomatis
  */
-export function region(src, rx0, ry0, rx1, ry1, { invert = false, scale = 2, binar = false, keepRed = false } = {}) {
+export function region(src, rx0, ry0, rx1, ry1, { invert = false, scale = 2, binar = false, keepRed = false, channel } = {}) {
     const PW = src.width,
         PH = src.height;
     const sx = rx0 * PW,
@@ -29,7 +30,7 @@ export function region(src, rx0, ry0, rx1, ry1, { invert = false, scale = 2, bin
         d = im.data,
         redInk = keepRed && !invert;
     // kanal dinilai dari isi crop saja, tanpa margin 20px
-    const ch = pickChannel(d, c.width, [20, 20, c.width - 20, c.height - 20], redInk);
+    const ch = CHANNELS.find((k) => k.name === channel) || pickChannel(d, c.width, [20, 20, c.width - 20, c.height - 20], redInk);
     c.dataset.channel = ch.name;
     for (let i = 0; i < d.length; i += 4) {
         let l = !redInk && isRed(d, i) ? (invert ? 0 : 255) : ch.get(d, i);
