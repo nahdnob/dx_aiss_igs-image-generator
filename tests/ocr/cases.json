@@ -1,7 +1,7 @@
 {
     "_petunjuk": [
         "Kasus uji OCR + warna untuk: npm run test:ocr",
-        "file    = nama foto di folder samples/ (foto tidak masuk git; kasus yang fotonya tidak ada dilewati)",
+        "file    = nama foto di folder samples/ (ikut masuk git; kasus yang fotonya tidak ada dilewati)",
         "corners = 4 titik sudut label di foto, seperti langkah 2: kiri-atas, kanan-atas, kanan-bawah, kiri-bawah (piksel).",
         "          Kosongkan (null) bila foto sudah berupa plat yang lurus.",
         "expect  = isi yang benar. Kolom yang tidak ditulis tidak dicek."

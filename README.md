@@ -257,7 +257,7 @@ nameplate-app/
 │     ├─ cases.json            daftar foto, 4 titik sudut, nilai yang benar
 │     ├─ ocr-check.html        halaman uji (dipakai test-ocr.mjs)
 │     └─ ocr-check.js          isi halaman uji: luruskan → perjelas → OCR + warna
-├─ samples/                    foto nameplate untuk test:ocr (tidak masuk git)
+├─ samples/                    foto nameplate untuk test:ocr
 │
 ├─ node_modules/               dibuat oleh npm install (jangan diedit)     ≈ vendor/
 ├─ dist/                       hasil npm run build (jangan diedit)
@@ -328,7 +328,9 @@ Kolom yang salah ditandai ✗ beserta teks mentah OCR-nya, supaya kelihatan di t
 4. Jalankan `npm run test:ocr`, perbaiki kode sampai semua ✓.
 
 Catatan:
-- Folder `samples/` **tidak masuk git**. Kasus yang fotonya tidak ada akan dilewati.
+- Foto di `samples/` ikut masuk git, jadi tes bisa dijalankan di komputer mana pun.
+  Kecilkan dulu foto yang sangat besar (lebar ±1920 px sudah cukup) supaya repo tidak membengkak.
+  Kasus yang fotonya tidak ada akan dilewati.
 - Kalau uji macet, skrip berhenti sendiri setelah 5 menit dan menampilkan pesan error dari browser.
   Batas waktu bisa diubah, mis. `$env:OCR_TIMEOUT = 120` (detik).
 - Butuh Chrome atau Edge terinstal. Kalau terpasang di lokasi lain, set dulu lokasinya,
