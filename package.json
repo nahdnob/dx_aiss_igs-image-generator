@@ -9,6 +9,7 @@
     "build:pwa": "node scripts/copy-ocr.mjs && vite build --mode pwa",
     "preview:pwa": "vite preview --mode pwa --outDir dist-pwa --port 4173",
     "test": "vitest run",
+    "test:ocr": "node scripts/copy-ocr.mjs && node scripts/test-ocr.mjs",
     "format": "prettier --write \"src/**/*.{js,css}\" index.html"
   },
   "devDependencies": {

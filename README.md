@@ -16,7 +16,7 @@ Aplikasi ini berbentuk **PWA**: di-host sekali di Netlify, di-install di PC/HP s
 5. [Upload pertama kali & install di perangkat](#5-upload-pertama-kali--install-di-perangkat)
 6. [Daftar perintah](#6-daftar-perintah)
 7. [Struktur folder](#7-struktur-folder)
-8. [Tes parser OCR](#8-tes-parser-ocr)
+8. [Tes OCR](#8-tes-ocr)
 9. [Masalah yang sering terjadi](#9-masalah-yang-sering-terjadi)
 
 ---
@@ -191,7 +191,8 @@ Semua dijalankan di terminal VS Code, di dalam folder proyek.
 | `npm run build:pwa` | Build aplikasi PWA → folder `dist-pwa` (untuk Netlify) |
 | `npm run preview:pwa` | Coba hasil `dist-pwa` di http://localhost:4173 |
 | `npm run build` | Build versi satu file → `dist/index.html` |
-| `npm test` | Jalankan tes parser OCR |
+| `npm test` | Tes cepat: parser OCR, greyscale, warna (tanpa foto) |
+| `npm run test:ocr` | Tes OCR + warna dengan foto asli di `samples/` (butuh Chrome/Edge) |
 | `npm run format` | Rapikan format kode |
 
 ---
@@ -247,8 +248,16 @@ nameplate-app/
 ├─ public/                     disalin apa adanya ke hasil build           ≈ public/
 │  ├─ icons/                   ikon aplikasi saat di-install
 │  └─ ocr/                     file OCR (dibuat otomatis, jangan diedit)
-├─ scripts/copy-ocr.mjs        menyalin file OCR ke public/ocr (otomatis)
-├─ tests/unit/                 tes parser OCR                              ≈ tests/Unit
+├─ scripts/
+│  ├─ copy-ocr.mjs             menyalin file OCR ke public/ocr (otomatis)
+│  └─ test-ocr.mjs             menjalankan npm run test:ocr
+├─ tests/
+│  ├─ unit/                    tes cepat parser OCR, greyscale, warna      ≈ tests/Unit
+│  └─ ocr/                     tes dengan foto asli                        ≈ tests/Feature
+│     ├─ cases.json            daftar foto, 4 titik sudut, nilai yang benar
+│     ├─ ocr-check.html        halaman uji (dipakai test-ocr.mjs)
+│     └─ ocr-check.js          isi halaman uji: luruskan → perjelas → OCR + warna
+├─ samples/                    foto nameplate untuk test:ocr (tidak masuk git)
 │
 ├─ node_modules/               dibuat oleh npm install (jangan diedit)     ≈ vendor/
 ├─ dist/                       hasil npm run build (jangan diedit)
@@ -268,11 +277,64 @@ Boleh dihapus kapan saja; akan dibuat ulang oleh `npm install` / `npm run build:
 
 ---
 
-## 8. Tes parser OCR
+## 8. Tes OCR
+
+Ada dua jenis tes:
+
+| Perintah | Isi | Waktu |
+|---|---|---|
+| `npm test` | Tes cepat fungsi-fungsi (parser, greyscale, warna) dengan data buatan | ±1 detik |
+| `npm run test:ocr` | Seluruh proses aplikasi dengan **foto asli**: luruskan → perjelas → OCR + warna | ±10 detik |
+
+Jalankan **keduanya** setiap selesai mengubah file di `src/services/`.
+
+### Tes dengan foto asli (`npm run test:ocr`)
 
 ```bash
-npm test
+npm run test:ocr                 # semua foto
+npm run test:ocr -- blue green   # hanya foto yang namanya mengandung "blue" / "green"
+npm run test:ocr -- -v           # tampilkan juga teks mentah OCR
 ```
+
+Contoh hasil:
+
+```
+✓ blue-plate.jpg  (warna rgb(14,98,164) · 598 ms)
+    ✓ Biru  |  ✓ BF6-H594A-11  |  ✓ JK039100-0084  |  ✓ TBDY08
+✗ purple-plate.jpg  (warna rgb(114,102,151) · 836 ms)
+    ✗ Warna: Ungu → harus Biru  |  ✓ B64-H594A-01  |  ✓ JK039100-0044  |  ✓ TBDY04
+
+Benar 27/28 kolom
+```
+
+Kolom yang salah ditandai ✗ beserta teks mentah OCR-nya, supaya kelihatan di tahap mana salahnya.
+
+**Menambah foto baru** (mis. plat yang salah baca di lapangan):
+
+1. Simpan foto di folder `samples/`, mis. `samples/yellow-plate.jpg`.
+2. Cari koordinat piksel 4 sudut label di foto (kiri-atas, kanan-atas, kanan-bawah, kiri-bawah).
+   Cara mudah: buka foto di Paint, arahkan kursor ke sudut, baca angka di pojok kiri bawah Paint.
+3. Tambahkan ke `tests/ocr/cases.json`:
+
+   ```json
+   {
+       "file": "yellow-plate.jpg",
+       "corners": [[230, 180], [1760, 185], [1760, 960], [230, 958]],
+       "expect": { "color": "Kuning", "code": "B63-H594A-11", "pn": "JK039100-0064", "auth": "TBDY06" }
+   }
+   ```
+
+   Foto yang sudah lurus (hanya plat): isi `"corners": null`.
+4. Jalankan `npm run test:ocr`, perbaiki kode sampai semua ✓.
+
+Catatan:
+- Folder `samples/` **tidak masuk git**. Kasus yang fotonya tidak ada akan dilewati.
+- Kalau uji macet, skrip berhenti sendiri setelah 5 menit dan menampilkan pesan error dari browser.
+  Batas waktu bisa diubah, mis. `$env:OCR_TIMEOUT = 120` (detik).
+- Butuh Chrome atau Edge terinstal. Kalau terpasang di lokasi lain, set dulu lokasinya,
+  mis. di PowerShell: `$env:OCR_BROWSER = "D:\chrome\chrome.exe"`.
+
+### Tes cepat parser (`npm test`)
 
 Kalau ada hasil baca yang salah di lapangan:
 
@@ -285,7 +347,7 @@ Kalau ada hasil baca yang salah di lapangan:
    });
    ```
 
-3. Perbaiki `src/services/ocr/parse.js` sampai `npm test` lulus semua.
+3. Perbaiki `src/services/ocr/parse.js` sampai `npm test` lulus semua, lalu cek juga `npm run test:ocr`.
 
 Catatan: saat ini teks huruf panjang seperti "DENSO INDONESIA" masih bisa terbaca sebagai
 Part Number palsu (perilaku dari versi awal, ditandai di file tes).

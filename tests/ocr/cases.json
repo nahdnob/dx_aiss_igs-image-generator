@@ -1,0 +1,78 @@
+{
+    "_petunjuk": [
+        "Kasus uji OCR + warna untuk: npm run test:ocr",
+        "file    = nama foto di folder samples/ (foto tidak masuk git; kasus yang fotonya tidak ada dilewati)",
+        "corners = 4 titik sudut label di foto, seperti langkah 2: kiri-atas, kanan-atas, kanan-bawah, kiri-bawah (piksel).",
+        "          Kosongkan (null) bila foto sudah berupa plat yang lurus.",
+        "expect  = isi yang benar. Kolom yang tidak ditulis tidak dicek."
+    ],
+    "cases": [
+        {
+            "file": "black-plate.png",
+            "note": "simulasi plat hitam (dibuat dari foto plat merah), sudah lurus",
+            "corners": null,
+            "expect": { "color": "Hitam", "code": "B63-H594A-11", "pn": "JK039100-0064", "auth": "TBDY06" }
+        },
+        {
+            "file": "blue-plate.jpg",
+            "corners": [
+                [235, 178],
+                [1765, 185],
+                [1765, 962],
+                [232, 960]
+            ],
+            "expect": { "color": "Biru", "code": "BF6-H594A-11", "pn": "JK039100-0084", "auth": "TBDY08" }
+        },
+        {
+            "file": "green-plate.jpg",
+            "corners": [
+                [237, 163],
+                [1787, 158],
+                [1787, 932],
+                [240, 930]
+            ],
+            "expect": { "color": "Hijau", "code": "B6Y-H594A-11", "pn": "JK039100-0862", "auth": "TBDY86" }
+        },
+        {
+            "file": "grey-plate.jpg",
+            "corners": [
+                [168, 207],
+                [1707, 222],
+                [1712, 1000],
+                [163, 985]
+            ],
+            "expect": { "color": "Abu-abu", "code": "B63-H594A-20", "pn": "JK039100-0511", "auth": "TBDY05" }
+        },
+        {
+            "file": "orange-plate.jpg",
+            "corners": [
+                [123, 130],
+                [1667, 140],
+                [1662, 917],
+                [118, 905]
+            ],
+            "expect": { "color": "Oranye", "code": "B63-H594A-11", "pn": "JK039100-0064", "auth": "TBDY06" }
+        },
+        {
+            "file": "purple-plate.jpg",
+            "corners": [
+                [240, 200],
+                [1807, 210],
+                [1795, 972],
+                [245, 965]
+            ],
+            "expect": { "color": "Ungu", "code": "B64-H594A-01", "pn": "JK039100-0044", "auth": "TBDY04" }
+        },
+        {
+            "file": "red-plate.jpg",
+            "note": "merah tua / crimson",
+            "corners": [
+                [183, 175],
+                [1730, 190],
+                [1725, 967],
+                [178, 955]
+            ],
+            "expect": { "color": "Merah", "code": "BF6-H594A-01", "pn": "JK039100-0074", "auth": "TBDY07" }
+        }
+    ]
+}
