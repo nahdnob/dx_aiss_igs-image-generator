@@ -136,6 +136,23 @@ Buka **http://localhost:4173**, cek semuanya sudah sesuai. Berhenti: **Ctrl + C*
 
 ### Langkah 3: Upload
 
+#### Cara cepat: satu perintah (Netlify CLI)
+
+```bash
+npm run deploy
+```
+
+Perintah ini menjalankan `build:pwa`, lalu meng-upload `dist-pwa` ke situs yang sudah ada
+(langsung **Published**). Langkah 1 di atas tidak perlu dijalankan terpisah.
+
+- `npm run deploy:preview` → upload ke alamat percobaan (draft), situs utama tidak berubah.
+- **Persiapan sekali saja di setiap PC** (butuh browser):
+  1. `npx netlify login` → izinkan di browser yang terbuka.
+  2. `npx netlify link` → pilih situs yang sudah ada (mis. `igs-nameplate`).
+     Hasilnya tersimpan di folder `.netlify/` (tidak ikut git).
+
+#### Cara manual: seret folder
+
 1. Login ke <https://app.netlify.com>.
 2. Klik situs Anda (mis. `igs-nameplate`).
 3. Buka tab **Deploys**.
@@ -189,6 +206,8 @@ Semua dijalankan di terminal VS Code, di dalam folder proyek.
 | `npm install` | Instal kebutuhan proyek (sekali, atau setelah `package.json` berubah) |
 | `npm run dev` | Mode edit, buka http://localhost:5173 |
 | `npm run build:pwa` | Build aplikasi PWA → folder `dist-pwa` (untuk Netlify) |
+| `npm run deploy` | Build PWA + upload langsung ke situs Netlify (perlu `netlify login` & `link` sekali) |
+| `npm run deploy:preview` | Sama, tapi ke alamat percobaan (situs utama tidak berubah) |
 | `npm run preview:pwa` | Coba hasil `dist-pwa` di http://localhost:4173 |
 | `npm run build` | Build versi satu file → `dist/index.html` |
 | `npm test` | Tes cepat: parser OCR, greyscale, warna (tanpa foto) |

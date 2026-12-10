@@ -1,0 +1,15 @@
+# Dipakai oleh Netlify CLI (npm run deploy): folder yang di-upload ke Netlify.
+# Build dilakukan di PC (npm run build:pwa), bukan di server Netlify.
+[build]
+  publish = "dist-pwa"
+
+# sw.js & manifest selalu dicek ulang, supaya perangkat cepat tahu ada versi baru
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"

@@ -8,12 +8,15 @@
     "build": "vite build",
     "build:pwa": "node scripts/copy-ocr.mjs && vite build --mode pwa",
     "preview:pwa": "vite preview --mode pwa --outDir dist-pwa --port 4173",
+    "deploy": "npm run build:pwa && netlify deploy --prod",
+    "deploy:preview": "npm run build:pwa && netlify deploy",
     "test": "vitest run",
     "test:ocr": "node scripts/copy-ocr.mjs && node scripts/test-ocr.mjs",
     "format": "prettier --write \"src/**/*.{js,css}\" index.html"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",
+    "netlify-cli": "^27.25.0",
     "prettier": "^3.6.0",
     "tailwindcss": "^4.1.0",
     "vite": "^7.0.0",
