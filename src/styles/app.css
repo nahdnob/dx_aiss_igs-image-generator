@@ -17,12 +17,12 @@
     --color-muted: #6b7a8c;
     --color-line: #d6dee7;
     --color-soft: #f6f8fb;
-    /* warna utama, diambil dari logo IGS */
-    --color-acc: #0034a4; /* biru navy: tombol utama, judul, langkah aktif */
-    --color-acc-d: #002d83; /* lebih gelap: hover tombol */
-    --color-acc2: #e8f0fe; /* biru sangat muda: latar info, hover tombol kedua */
-    --color-acc-line: #b8ccf0; /* garis tombol kedua */
-    --color-acc-ink: #0b2a6b; /* teks di atas latar acc2 */
+    /* warna utama: palet sky Tailwind */
+    --color-acc: #0284c7; /* sky-600: tombol utama, judul, langkah aktif */
+    --color-acc-d: #0369a1; /* sky-700, lebih gelap: hover tombol */
+    --color-acc2: #e0f2fe; /* sky-100, sangat muda: latar info, hover tombol kedua */
+    --color-acc-line: #bae6fd; /* sky-200: garis tombol kedua */
+    --color-acc-ink: #0c4a6e; /* sky-900: teks di atas latar acc2 */
     --color-ok: #7cc242;
     --color-warn: #fff8d6;
     --color-warnb: #e8c547;
