@@ -18,6 +18,7 @@ Aplikasi ini berbentuk **PWA**: di-host sekali di Netlify, di-install di PC/HP s
 7. [Struktur folder](#7-struktur-folder)
 8. [Tes OCR](#8-tes-ocr)
 9. [Masalah yang sering terjadi](#9-masalah-yang-sering-terjadi)
+10. [Simpan di GitHub & pakai di komputer lain](#10-simpan-di-github--pakai-di-komputer-lain)
 
 ---
 
@@ -26,8 +27,16 @@ Aplikasi ini berbentuk **PWA**: di-host sekali di Netlify, di-install di PC/HP s
 1. Instal **Node.js** versi LTS dari <https://nodejs.org>.
    Cek: buka Command Prompt / Terminal, ketik `node -v` → harus muncul nomor versi (20 atau lebih baru).
 2. Instal **VS Code** dari <https://code.visualstudio.com>.
-3. Ekstrak `nameplate-app.zip`, misalnya ke `D:\proyek\nameplate-app`.
-4. Di VS Code: **File → Open Folder** → pilih folder `nameplate-app`.
+3. Ambil kode proyek, pilih salah satu:
+   - **Dari GitHub** (perlu **Git** dari <https://git-scm.com>):
+
+     ```bash
+     git clone https://github.com/nahdnob/dx_aiss_igs-image-generator.git
+     ```
+
+     Lihat juga [bagian 10](#10-simpan-di-github--pakai-di-komputer-lain).
+   - **Dari file zip**: ekstrak `nameplate-app.zip`, misalnya ke `D:\proyek\nameplate-app`.
+4. Di VS Code: **File → Open Folder** → pilih folder proyek tersebut.
 5. Buka terminal: **Terminal → New Terminal**, lalu jalankan:
 
    ```bash
@@ -35,6 +44,8 @@ Aplikasi ini berbentuk **PWA**: di-host sekali di Netlify, di-install di PC/HP s
    ```
 
    Butuh internet, ±1–2 menit. Akan muncul folder `node_modules` (jangan diedit atau dihapus).
+6. Jalankan `npm run dev` untuk memastikan aplikasi jalan (lihat bagian 2).
+   Kalau ingin deploy ke Netlify dari PC ini, lakukan juga persiapan Netlify CLI di [bagian 4](#langkah-3-upload).
 
 ---
 
@@ -386,3 +397,74 @@ Part Number palsu (perilaku dari versi awal, ditandai di file tes).
 | "Kamera langsung tidak tersedia" | Kamera langsung hanya jalan lewat HTTPS. Di versi satu file, pakai tombol "Ambil foto / pilih gambar". |
 | OCR tidak jalan saat offline | Aplikasi belum tersimpan penuh. Buka sekali saat online dan tunggu toast "✓ Siap dipakai offline" di pojok kanan bawah. Kalau toast muncul lagi saat dibuka, berarti simpanan offline sempat terhapus dan sedang diunduh ulang. |
 | Upload revisi malah dapat alamat baru | Upload lewat tab **Deploys** di situs yang sudah ada, bukan lewat `app.netlify.com/drop`. |
+| `git push` error `'origin' does not appear to be a git repository` | Repo belum dihubungkan ke GitHub. Lihat [bagian 10](#10-simpan-di-github--pakai-di-komputer-lain), langkah "Upload pertama kali". |
+| `git push` ditolak (`rejected`, `fetch first`) | Ada perubahan di GitHub yang belum ada di PC ini. Jalankan `git pull` dulu, lalu `git push` lagi. |
+
+---
+
+## 10. Simpan di GitHub & pakai di komputer lain
+
+GitHub dipakai untuk **menyimpan kode** dan memindahkannya ke komputer lain.
+Untuk sekadar **memakai** aplikasinya tidak perlu GitHub: cukup buka alamat Netlify-nya (lihat bagian 5).
+
+### Yang ikut dan tidak ikut ke GitHub
+
+Folder berikut sengaja **tidak** di-upload (diatur di `.gitignore`) karena bisa dibuat ulang:
+
+| Folder | Dibuat ulang dengan |
+|---|---|
+| `node_modules/` | `npm install` |
+| `public/ocr/` | otomatis saat `npm run dev` / `npm run build:pwa` |
+| `dist/`, `dist-pwa/` | `npm run build` / `npm run build:pwa` |
+| `.netlify/` | `npx netlify link` (lihat bagian 4) |
+
+Semua kode, gambar, ikon, dan foto di `samples/` **ikut** ter-upload.
+
+> ⚠️ Foto di `samples/` ikut ter-upload. Kalau isinya tidak boleh dilihat orang lain, buat repo
+> **Private**, jangan Public.
+
+### Upload pertama kali (sekali saja)
+
+1. Buka <https://github.com/new> dan login.
+2. Isi **Repository name**, mis. `dx_aiss_igs-image-generator`, lalu pilih **Private**.
+3. **Jangan** centang *Add a README*, *.gitignore*, atau *license* (proyek ini sudah punya isinya sendiri).
+4. Klik **Create repository**.
+5. Di terminal VS Code, di folder proyek:
+
+   ```bash
+   git remote add origin https://github.com/nahdnob/dx_aiss_igs-image-generator.git
+   git push -u origin main
+   ```
+
+   Saat push pertama akan muncul jendela login GitHub di browser. Setelah login, PC ini akan mengingatnya.
+
+### Upload perubahan berikutnya
+
+```bash
+git add -A
+git commit -m "keterangan perubahan"
+git push
+```
+
+### Memakai di komputer lain
+
+1. Instal **Git**, **Node.js** (LTS, versi 20+), dan **VS Code**.
+2. Jalankan:
+
+   ```bash
+   git clone https://github.com/nahdnob/dx_aiss_igs-image-generator.git
+   cd dx_aiss_igs-image-generator
+   npm install
+   npm run dev
+   ```
+
+3. Kalau juga mau deploy ke Netlify dari komputer itu: `npx netlify login` lalu `npx netlify link`
+   (sekali saja), setelah itu `npm run deploy`.
+
+### Bekerja di lebih dari satu komputer
+
+Supaya perubahan tidak bentrok:
+
+- **Sebelum mulai bekerja:** `git pull` (ambil perubahan terbaru dari GitHub).
+- **Setelah selesai:** `git add -A`, `git commit -m "..."`, lalu `git push`.
+- Setelah `git pull`, kalau `package.json` ikut berubah, jalankan `npm install` lagi.
