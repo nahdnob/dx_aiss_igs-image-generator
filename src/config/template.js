@@ -15,7 +15,7 @@ export const H = 467;
 
 // ---- isi & tata letak ----
 export const TEMPLATE = {
-    checkpoint: 1, // nomor titik cek: tampil di lingkaran & di nama file (mis. 1800-1.png)
+    checkpoint: 1, // nomor titik cek: tampil di lingkaran & di nama file (mis. 039100-2881-01.PNG)
     title: 'Nameplate',
     notes: [
         'Nameplate tidak terlepas, terbalik, miring, geser, double, atau bubble.',

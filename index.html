@@ -12,7 +12,7 @@
                 <div>
                     <h1 class="text-lg font-semibold tracking-[.2px]">IGS Image Generator</h1>
                     <p class="mt-0.5 text-[12.5px] text-muted">
-                        Ambil gambar nameplate, Atur dan sesuaikan, cek hasil baca otomatis, lalu download PNG resolusi tinggi 1596×934.
+                        Ambil gambar nameplate, Atur dan sesuaikan, cek hasil baca otomatis, lalu simpan PNG resolusi tinggi 1596×934.
                     </p>
                 </div>
             </div>
@@ -191,13 +191,38 @@
                         <button class="btn btn-ghost back">&larr; Foto ulang</button>
                         <span class="flex-1"></span>
                         <button class="btn btn-secondary" id="btnReOcr">Baca ulang teks</button>
-                        <button class="btn btn-primary px-[22px]" id="btnDl">Download PNG</button>
+                        <button class="btn btn-primary px-[22px]" id="btnDl">Buat Folder</button>
                     </div>
-                    <div class="hint text-right">Nama file: <span id="cName"></span></div>
+                    <div class="hint text-right">Folder: <span id="cFolder"></span> &middot; Nama file: <span id="cName"></span></div>
                     <div class="hint err text-right" id="msg"></div>
                 </div>
             </section>
         </main>
+
+        <!-- modal "Buat Folder": pilih lokasi simpan, diatur oleh src/steps/step3-result.js -->
+        <dialog id="dlgFolder" class="modal">
+            <form method="dialog" class="p-6">
+                <h3 class="text-[17px] font-semibold mb-1">Buat folder</h3>
+                <p class="hint mt-0 mb-4">Folder baru dibuat di lokasi yang dipilih, berisi gambar hasil.</p>
+
+                <label class="lbl mt-0">Lokasi simpan</label>
+                <div class="flex gap-2">
+                    <input class="field flex-1 bg-soft" id="fDest" readonly placeholder="Belum dipilih" />
+                    <button type="button" class="btn btn-secondary" id="btnPickDest">Pilih&hellip;</button>
+                </div>
+
+                <div class="mt-4 rounded border border-line bg-soft px-3 py-2.5 text-[13px] leading-relaxed">
+                    <div class="text-muted text-xs mb-1">Akan dibuat:</div>
+                    <div class="font-mono break-all"><span id="fPath"></span></div>
+                </div>
+                <div class="hint err" id="fMsg"></div>
+
+                <div class="flex justify-end gap-2.5 mt-6">
+                    <button type="submit" value="cancel" class="btn btn-ghost" id="btnFCancel">Cancel</button>
+                    <button type="button" class="btn btn-primary px-[22px]" id="btnFCreate" disabled>Buat</button>
+                </div>
+            </form>
+        </dialog>
 
         <!-- toast status offline (hanya muncul saat pertama kali menyimpan aplikasi), diatur oleh src/pwa/register.js -->
         <div id="toast" role="status" aria-live="polite" class="toast">

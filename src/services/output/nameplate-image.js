@@ -264,5 +264,12 @@ export function draw(c, d) {
     c.textAlign = 'left';
 }
 
-/** Nama file: <sufiks P/No.>-<nomor titik cek>.png, mis. 1800-1.png */
-export const fileName = (d) => `${d.suffix || d.prefix}-${T.checkpoint}`.replace(/[\\/:*?"<>|]+/g, '_') + '.png';
+/** Nama folder output: Part Number tanpa huruf depan, mis. JK039100-2881 → 039100-2881. */
+export const folderName = (d) =>
+    [d.prefix.replace(/^[A-Z]+/, '') || d.prefix, d.suffix]
+        .filter(Boolean)
+        .join('-')
+        .replace(/[\\/:*?"<>|]+/g, '_');
+
+/** Nama file: <nama folder>-<nomor titik cek 2 digit>.PNG, mis. 039100-2881-01.PNG */
+export const fileName = (d) => `${folderName(d)}-${String(T.checkpoint).padStart(2, '0')}.PNG`;

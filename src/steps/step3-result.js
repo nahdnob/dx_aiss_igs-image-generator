@@ -1,5 +1,5 @@
 // =====================================================================
-// LANGKAH 3: perjelas foto, baca teks (OCR), isi kolom, preview & download
+// LANGKAH 3: perjelas foto, baca teks (OCR), isi kolom, preview & simpan ke folder
 // =====================================================================
 import ecuUrl from '@/assets/images/ecu.webp';
 import { PH, PW } from '@/config/app.js';
@@ -7,9 +7,10 @@ import { enhance } from '@/services/image/imaging.js';
 import { plateColor } from '@/services/image/plate-color.js';
 import { plateLayout } from '@/services/image/plate-layout.js';
 import { readPlate } from '@/services/ocr/index.js';
-import { draw, fileName } from '@/services/output/nameplate-image.js';
+import { draw, fileName, folderName } from '@/services/output/nameplate-image.js';
 import { $ } from '@/support/dom.js';
 import { downloadBlob } from '@/support/download.js';
+import { canPickFolder, pickFolder, saveToFolder } from '@/support/save-folder.js';
 import { alertMsg, setStep } from './wizard.js';
 
 const cv = $('cv'),
@@ -141,6 +142,7 @@ function render() {
     const d = formData();
     draw(ctx, d);
     $('cName').textContent = fileName(d);
+    $('cFolder').textContent = folderName(d) || '-';
 }
 
 /** Cek kolom wajib sebelum download. Mengembalikan pesan error, atau '' bila lengkap. */
@@ -150,6 +152,73 @@ function validate(d) {
     if (!d.prefix || !d.suffix) miss.push('Part Number (format XX000000-0000)');
     if (!d.auth) miss.push('Authorization No.');
     return miss.length ? 'Lengkapi dulu: ' + miss.join(', ') : '';
+}
+
+// ---------------------------------------------------------------------
+// Modal "Buat Folder": pilih lokasi → buat <lokasi>/<folder P/No.>/<file>.png
+// ---------------------------------------------------------------------
+const pngBlob = () => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('Gagal membuat PNG'))), 'image/png'));
+
+function initFolderDialog() {
+    const dlg = $('dlgFolder');
+    let dest = null; // handle folder tujuan, diingat selama aplikasi terbuka
+
+    const setDest = (h) => {
+        dest = h;
+        $('fDest').value = h ? h.name : '';
+        $('btnFCreate').disabled = !h;
+    };
+
+    $('btnDl').onclick = () => {
+        const d = formData(),
+            err = validate(d);
+        if (err) return alertMsg(err);
+        render();
+        // browser tanpa API folder (Firefox, Safari, iPhone): download PNG biasa
+        if (!canPickFolder()) {
+            alertMsg('Browser ini tidak bisa membuat folder; gambar di-download biasa (pakai Chrome/Edge untuk fitur folder).');
+            return pngBlob().then(
+                (b) => downloadBlob(b, fileName(d), alertMsg),
+                (e) => alertMsg(e.message),
+            );
+        }
+        $('fPath').textContent = `${dest ? dest.name : '…'}/${folderName(d)}/${fileName(d)}`;
+        $('fMsg').textContent = '';
+        setDest(dest);
+        dlg.showModal();
+    };
+
+    $('btnPickDest').onclick = async () => {
+        try {
+            const h = await pickFolder();
+            if (!h) return; // dibatalkan
+            setDest(h);
+            const d = formData();
+            $('fPath').textContent = `${h.name}/${folderName(d)}/${fileName(d)}`;
+            $('fMsg').textContent = '';
+        } catch (e) {
+            $('fMsg').textContent = 'Tidak bisa membuka folder: ' + (e.message || e.name);
+        }
+    };
+
+    $('btnFCreate').onclick = async () => {
+        if (!dest) return;
+        const d = formData(),
+            btn = $('btnFCreate');
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan…';
+        try {
+            render();
+            await saveToFolder(dest, folderName(d), fileName(d), await pngBlob());
+            dlg.close();
+            alertMsg(`Tersimpan: ${dest.name}/${folderName(d)}/${fileName(d)}`);
+        } catch (e) {
+            $('fMsg').textContent = 'Gagal menyimpan: ' + (e.message || e.name);
+        } finally {
+            btn.textContent = 'Buat';
+            btn.disabled = !dest;
+        }
+    };
 }
 
 // ---------------------------------------------------------------------
@@ -167,13 +236,7 @@ export function initResultStep() {
     $('btnReOcr').onclick = runOCR;
     $('cBoxes').onchange = render;
 
-    $('btnDl').onclick = () => {
-        const d = formData(),
-            err = validate(d);
-        if (err) return alertMsg(err);
-        render();
-        cv.toBlob((b) => downloadBlob(b, fileName(d), alertMsg), 'image/png');
-    };
+    initFolderDialog();
 
     // muat gambar ECU & font, lalu render bila foto sudah ada
     ecu.onload = () => {
