@@ -203,7 +203,9 @@
         <dialog id="dlgFolder" class="modal">
             <form method="dialog" class="p-6">
                 <h3 class="text-[17px] font-semibold mb-1">Buat folder</h3>
-                <p class="hint mt-0 mb-4">Folder baru dibuat di lokasi yang dipilih, berisi gambar hasil.</p>
+                <p class="hint mt-0 mb-4">
+                    Folder baru dibuat di lokasi yang dipilih, berisi gambar nameplate dan gambar titik cek 02&ndash;04.
+                </p>
 
                 <label class="lbl mt-0">Lokasi simpan</label>
                 <div class="flex gap-2">
@@ -213,7 +215,7 @@
 
                 <div class="mt-4 rounded border border-line bg-soft px-3 py-2.5 text-[13px] leading-relaxed">
                     <div class="text-muted text-xs mb-1">Akan dibuat:</div>
-                    <div class="font-mono break-all"><span id="fPath"></span></div>
+                    <pre class="font-mono whitespace-pre-wrap break-all m-0" id="fPath"></pre>
                 </div>
                 <div class="hint err" id="fMsg"></div>
 

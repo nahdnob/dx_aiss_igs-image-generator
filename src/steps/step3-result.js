@@ -7,6 +7,7 @@ import { enhance } from '@/services/image/imaging.js';
 import { plateColor } from '@/services/image/plate-color.js';
 import { plateLayout } from '@/services/image/plate-layout.js';
 import { readPlate } from '@/services/ocr/index.js';
+import { CHECKPOINT_IMAGES, checkpointBlob } from '@/services/output/checkpoint-images.js';
 import { draw, fileName, folderName } from '@/services/output/nameplate-image.js';
 import { $ } from '@/support/dom.js';
 import { downloadBlob } from '@/support/download.js';
@@ -155,9 +156,25 @@ function validate(d) {
 }
 
 // ---------------------------------------------------------------------
-// Modal "Buat Folder": pilih lokasi → buat <lokasi>/<folder P/No.>/<file>.png
+// Modal "Buat Folder": pilih lokasi → buat <lokasi>/<folder P/No.>/ berisi
+// gambar nameplate (-01) + gambar titik cek tetap (-02, -03, -04)
 // ---------------------------------------------------------------------
 const pngBlob = () => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('Gagal membuat PNG'))), 'image/png'));
+
+/** Nama semua file output untuk data form d. */
+const outputNames = (d) => [fileName(d), ...CHECKPOINT_IMAGES.map(([n]) => fileName(d, n))];
+
+/** Semua file output: [{ name, blob }]. */
+async function outputFiles(d) {
+    const main = { name: fileName(d), blob: await pngBlob() };
+    const extra = await Promise.all(CHECKPOINT_IMAGES.map(async ([n, url]) => ({ name: fileName(d, n), blob: await checkpointBlob(url) })));
+    return [main, ...extra];
+}
+
+/** Tampilkan path folder + daftar file di modal. */
+function showPlan(destName, d) {
+    $('fPath').textContent = [`${destName}/${folderName(d)}/`, ...outputNames(d).map((n) => '  ' + n)].join('\n');
+}
 
 function initFolderDialog() {
     const dlg = $('dlgFolder');
@@ -176,13 +193,18 @@ function initFolderDialog() {
         render();
         // browser tanpa API folder (Firefox, Safari, iPhone): download PNG biasa
         if (!canPickFolder()) {
-            alertMsg('Browser ini tidak bisa membuat folder; gambar di-download biasa (pakai Chrome/Edge untuk fitur folder).');
-            return pngBlob().then(
-                (b) => downloadBlob(b, fileName(d), alertMsg),
+            alertMsg('Browser ini tidak bisa membuat folder; gambar di-download satu per satu (pakai Chrome/Edge untuk fitur folder).');
+            return outputFiles(d).then(
+                async (files) => {
+                    for (const f of files) {
+                        await downloadBlob(f.blob, f.name, alertMsg);
+                        await new Promise((r) => setTimeout(r, 300)); // jeda supaya browser tidak memblokir download beruntun
+                    }
+                },
                 (e) => alertMsg(e.message),
             );
         }
-        $('fPath').textContent = `${dest ? dest.name : '…'}/${folderName(d)}/${fileName(d)}`;
+        showPlan(dest ? dest.name : '…', d);
         $('fMsg').textContent = '';
         setDest(dest);
         dlg.showModal();
@@ -193,8 +215,7 @@ function initFolderDialog() {
             const h = await pickFolder();
             if (!h) return; // dibatalkan
             setDest(h);
-            const d = formData();
-            $('fPath').textContent = `${h.name}/${folderName(d)}/${fileName(d)}`;
+            showPlan(h.name, formData());
             $('fMsg').textContent = '';
         } catch (e) {
             $('fMsg').textContent = 'Tidak bisa membuka folder: ' + (e.message || e.name);
@@ -209,9 +230,10 @@ function initFolderDialog() {
         btn.textContent = 'Menyimpan…';
         try {
             render();
-            await saveToFolder(dest, folderName(d), fileName(d), await pngBlob());
+            const files = await outputFiles(d);
+            await saveToFolder(dest, folderName(d), files);
             dlg.close();
-            alertMsg(`Tersimpan: ${dest.name}/${folderName(d)}/${fileName(d)}`);
+            alertMsg(`Tersimpan ${files.length} file di ${dest.name}/${folderName(d)}/`);
         } catch (e) {
             $('fMsg').textContent = 'Gagal menyimpan: ' + (e.message || e.name);
         } finally {

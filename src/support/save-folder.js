@@ -24,19 +24,20 @@ export async function pickFolder() {
 
 /**
  * Buat (atau pakai bila sudah ada) subfolder `folderName` di dalam `dir`,
- * lalu tulis `blob` sebagai `fileName` di dalamnya (file lama dengan nama sama ditimpa).
+ * lalu tulis semua `files` di dalamnya (file lama dengan nama sama ditimpa).
  * @param {FileSystemDirectoryHandle} dir folder tujuan
  * @param {string} folderName nama subfolder, mis. 039100-2881
- * @param {string} fileName nama file, mis. 2881-1.png
- * @param {Blob} blob isi file
+ * @param {{ name: string, blob: Blob }[]} files mis. [{ name: '039100-2881-01.PNG', blob }]
  */
-export async function saveToFolder(dir, folderName, fileName, blob) {
+export async function saveToFolder(dir, folderName, files) {
     if ((await dir.queryPermission?.({ mode: 'readwrite' })) !== 'granted') {
         if ((await dir.requestPermission?.({ mode: 'readwrite' })) === 'denied') throw new Error('Izin menulis ke folder ditolak');
     }
     const sub = await dir.getDirectoryHandle(folderName, { create: true });
-    const fh = await sub.getFileHandle(fileName, { create: true });
-    const w = await fh.createWritable();
-    await w.write(blob);
-    await w.close();
+    for (const { name, blob } of files) {
+        const fh = await sub.getFileHandle(name, { create: true });
+        const w = await fh.createWritable();
+        await w.write(blob);
+        await w.close();
+    }
 }

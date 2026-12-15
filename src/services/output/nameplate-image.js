@@ -271,5 +271,8 @@ export const folderName = (d) =>
         .join('-')
         .replace(/[\\/:*?"<>|]+/g, '_');
 
-/** Nama file: <nama folder>-<nomor titik cek 2 digit>.PNG, mis. 039100-2881-01.PNG */
-export const fileName = (d) => `${folderName(d)}-${String(T.checkpoint).padStart(2, '0')}.PNG`;
+/**
+ * Nama file: <nama folder>-<nomor titik cek 2 digit>.PNG, mis. 039100-2881-01.PNG
+ * @param {number} [n] nomor titik cek; default = titik cek gambar nameplate (TEMPLATE.checkpoint)
+ */
+export const fileName = (d, n = T.checkpoint) => `${folderName(d)}-${String(n).padStart(2, '0')}.PNG`;
